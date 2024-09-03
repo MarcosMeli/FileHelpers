@@ -2,7 +2,9 @@ using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using FileHelpers;
 using NUnit.Framework;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace FileHelpers.Tests.CommonTests
 {
@@ -20,19 +22,19 @@ namespace FileHelpers.Tests.CommonTests
 
             var engine = new FileHelperEngine<ImageClass>();
 
-            string data = engine.WriteString(new ImageClass[] {ima});
+            string data = engine.WriteString(new ImageClass[] { ima });
 
             ImageClass[] res = engine.ReadString(data);
 
-            Assert.AreEqual(1, res.Length);
-            Assert.IsNotNull(res[0].MyImage);
-            Assert.AreEqual(typeof (Bitmap), res[0].MyImage.GetType());
-            Assert.AreEqual(Color.Gainsboro.R, ((Bitmap) res[0].MyImage).GetPixel(10, 5).R);
-            Assert.AreEqual(Color.Gainsboro.G, ((Bitmap) res[0].MyImage).GetPixel(10, 5).G);
-            Assert.AreEqual(Color.Gainsboro.B, ((Bitmap) res[0].MyImage).GetPixel(10, 5).B);
-            Assert.AreEqual(Color.Navy.R, ((Bitmap) res[0].MyImage).GetPixel(10, 7).R);
-            Assert.AreEqual(Color.Navy.G, ((Bitmap) res[0].MyImage).GetPixel(10, 7).G);
-            Assert.AreEqual(Color.Navy.B, ((Bitmap) res[0].MyImage).GetPixel(10, 7).B);
+            Assert.Equals(1, res.Length);
+            Assert.Equals(res[0].MyImage, null);
+            Assert.Equals(typeof(Bitmap), res[0].MyImage.GetType());
+            Assert.Equals(Color.Gainsboro.R, ((Bitmap)res[0].MyImage).GetPixel(10, 5).R);
+            Assert.Equals(Color.Gainsboro.G, ((Bitmap)res[0].MyImage).GetPixel(10, 5).G);
+            Assert.Equals(Color.Gainsboro.B, ((Bitmap)res[0].MyImage).GetPixel(10, 5).B);
+            Assert.Equals(Color.Navy.R, ((Bitmap)res[0].MyImage).GetPixel(10, 7).R);
+            Assert.Equals(Color.Navy.G, ((Bitmap)res[0].MyImage).GetPixel(10, 7).G);
+            Assert.Equals(Color.Navy.B, ((Bitmap)res[0].MyImage).GetPixel(10, 7).B);
         }
 
         [Test]
@@ -44,46 +46,38 @@ namespace FileHelpers.Tests.CommonTests
             var engine = new FileHelperEngine<ImageClass>();
             ImageClass[] res = engine.ReadString(data);
 
-            Assert.AreEqual(1, res.Length);
-            Assert.IsNotNull(res[0].MyImage);
-            Assert.AreEqual(20, res[0].MyImage.Width);
-            Assert.AreEqual(10, res[0].MyImage.Height);
-            Assert.AreEqual(typeof (Bitmap), res[0].MyImage.GetType());
-            Assert.AreEqual(Color.Gainsboro.R, ((Bitmap) res[0].MyImage).GetPixel(10, 5).R);
-            Assert.AreEqual(Color.Gainsboro.G, ((Bitmap) res[0].MyImage).GetPixel(10, 5).G);
-            Assert.AreEqual(Color.Gainsboro.B, ((Bitmap) res[0].MyImage).GetPixel(10, 5).B);
-            Assert.AreEqual(Color.Navy.R, ((Bitmap) res[0].MyImage).GetPixel(10, 7).R);
-            Assert.AreEqual(Color.Navy.G, ((Bitmap) res[0].MyImage).GetPixel(10, 7).G);
-            Assert.AreEqual(Color.Navy.B, ((Bitmap) res[0].MyImage).GetPixel(10, 7).B);
+            Assert.Equals(1, res.Length);
+            Assert.Equals(res[0].MyImage, null);
+            Assert.Equals(20, res[0].MyImage.Width);
+            Assert.Equals(10, res[0].MyImage.Height);
+            Assert.Equals(typeof(Bitmap), res[0].MyImage.GetType());
+            Assert.Equals(Color.Gainsboro.R, ((Bitmap)res[0].MyImage).GetPixel(10, 5).R);
+            Assert.Equals(Color.Gainsboro.G, ((Bitmap)res[0].MyImage).GetPixel(10, 5).G);
+            Assert.Equals(Color.Gainsboro.B, ((Bitmap)res[0].MyImage).GetPixel(10, 5).B);
+            Assert.Equals(Color.Navy.R, ((Bitmap)res[0].MyImage).GetPixel(10, 7).R);
+            Assert.Equals(Color.Navy.G, ((Bitmap)res[0].MyImage).GetPixel(10, 7).G);
+            Assert.Equals(Color.Navy.B, ((Bitmap)res[0].MyImage).GetPixel(10, 7).B);
         }
-
 
         [DelimitedRecord(",")]
         private class ImageClass
         {
-            // the rest of your class 
-
-
-            // the library only serializes fields not properties, so you are saving the string. 
-
-            [FieldConverter(typeof (ImageConverter))]
+            [FieldConverter(typeof(ImageConverter))]
             public Image MyImage;
 
             public class ImageConverter : ConverterBase
             {
                 public override object StringToField(string from)
                 {
-                    byte[] bitmapData;
-                    bitmapData = Convert.FromBase64String(from);
-                    var streamBitmap = new MemoryStream(bitmapData);
+                    var bitmapData = Convert.FromBase64String(from);
+                    using var streamBitmap = new MemoryStream(bitmapData);
                     return Image.FromStream(streamBitmap);
                 }
 
                 public override string FieldToString(object from)
                 {
-                    var ima = (Image) from;
-                    var ms = new MemoryStream();
-                    ima.Save(ms, ImageFormat.Png);
+                    using var ms = new MemoryStream();
+                    ((Image)from).Save(ms, ImageFormat.Png);
                     return Convert.ToBase64String(ms.ToArray());
                 }
             }
