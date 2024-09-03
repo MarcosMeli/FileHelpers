@@ -23,7 +23,7 @@ namespace FileHelpers.Dynamic
 
             res = original.Replace(oldValue, newValue);
 
-            var i = 0;
+            int i = 0;
             do
             {
                 i++;
@@ -45,7 +45,7 @@ namespace FileHelpers.Dynamic
             if (original.Length == 0)
                 return string.Empty;
 
-            var res = new StringBuilder(original.Length + 1);
+            StringBuilder res = new(original.Length + 1);
             if (!char.IsLetter(original[0]) &&
                 original[0] != '_')
                 res.Append('_');
@@ -60,7 +60,7 @@ namespace FileHelpers.Dynamic
                     res.Append('_');
             }
 
-            var identifier = ReplaceRecursive(res.ToString(), "__", "_").Trim('_');
+            string identifier = ReplaceRecursive(res.ToString(), "__", "_").Trim('_');
             if (identifier.Length == 0)
                 return "_";
             else if (char.IsDigit(identifier[0]))

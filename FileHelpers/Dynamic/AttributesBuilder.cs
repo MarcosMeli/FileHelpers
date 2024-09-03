@@ -12,7 +12,7 @@ namespace FileHelpers.Dynamic
         /// <summary>
         /// Attribute text is created here.
         /// </summary>
-        private readonly StringBuilder mSb = new StringBuilder(250);
+        private readonly StringBuilder mSb = new(250);
 
         /// <summary>
         /// C# or Visual Basic.
@@ -42,16 +42,16 @@ namespace FileHelpers.Dynamic
             if (string.IsNullOrEmpty(attribute))
                 return;
 
-            var newLine = Environment.NewLine;
+            string newLine = Environment.NewLine;
             if (mFirst)
             {
                 switch (mLang)
                 {
                     case NetLanguage.CSharp:
-                        mSb.Append("[");
+                        mSb.Append('[');
                         break;
                     case NetLanguage.VbNet:
-                        mSb.Append("<");
+                        mSb.Append('<');
                         break;
                 }
                 mFirst = false;
@@ -63,10 +63,10 @@ namespace FileHelpers.Dynamic
                     case NetLanguage.VbNet:
                         mSb.Append(", _"); // New line continuation
                         mSb.Append(newLine);
-                        mSb.Append(" ");
+                        mSb.Append(' ');
                         break;
                     case NetLanguage.CSharp:
-                        mSb.Append("[");
+                        mSb.Append('[');
                         break;
                 }
             }
@@ -76,7 +76,7 @@ namespace FileHelpers.Dynamic
             switch (mLang)
             {
                 case NetLanguage.CSharp:
-                    mSb.Append("]");
+                    mSb.Append(']');
                     mSb.Append(newLine);
                     break;
                 case NetLanguage.VbNet:

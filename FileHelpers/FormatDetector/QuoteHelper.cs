@@ -15,12 +15,12 @@
         public static int CountNumberOfDelimiters(string line, char delimiter, char quotedChar)
         {
             int delimitersInLine = 0;
-            var restOfLine = line;
+            string restOfLine = line;
             while (!string.IsNullOrEmpty(restOfLine)) {
                 if (restOfLine.StartsWith(quotedChar.ToString()))
                     restOfLine = DiscardUntilQuotedChar(restOfLine, quotedChar);
                 else {
-                    var index = restOfLine.IndexOf(delimiter);
+                    int index = restOfLine.IndexOf(delimiter);
                     if (index < 0)
                         return delimitersInLine;
                     else {
@@ -48,7 +48,7 @@
             if (line.StartsWith(quoteChar.ToString()))
                 line = line.Substring(1);
 
-            var index = line.IndexOf(quoteChar);
+            int index = line.IndexOf(quoteChar);
             if (index < 0)
                 return string.Empty;
             else

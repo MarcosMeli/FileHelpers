@@ -49,7 +49,7 @@ namespace FileHelpers.DataLink
         /// <returns>SQL server connection string</returns>
         public static string SqlConnectionString(string server, string dbName, string user, string pass)
         {
-            StringBuilder sCadena = new StringBuilder(300);
+            StringBuilder sCadena = new(300);
             if (user.Length == 0 &&
                 pass.Length == 0) {
                 sCadena =

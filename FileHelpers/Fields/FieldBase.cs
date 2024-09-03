@@ -184,12 +184,12 @@ namespace FileHelpers
         {
             FieldBase res = null;
             MemberInfo mi = fi;
-            var memberName = "The field: '" + fi.Name;
+            string memberName = "The field: '" + fi.Name;
             Type fieldType = fi.FieldType;
             string fieldFriendlyName = AutoPropertyName(fi);
             if (string.IsNullOrEmpty(fieldFriendlyName) == false)
             {
-                var prop = fi.DeclaringType.GetProperty(fieldFriendlyName);
+                PropertyInfo prop = fi.DeclaringType.GetProperty(fieldFriendlyName);
                 if (prop != null)
                 {
                     memberName = "The property: '" + prop.Name;
@@ -208,7 +208,7 @@ namespace FileHelpers
 #pragma warning restore 612,618
                 return null;
 
-            var attributes = (FieldAttribute[])mi.GetCustomAttributes(typeof(FieldAttribute), true);
+            FieldAttribute[] attributes = (FieldAttribute[])mi.GetCustomAttributes(typeof(FieldAttribute), true);
 
             // CHECK USAGE ERRORS !!!
 
@@ -245,7 +245,7 @@ namespace FileHelpers
             {
                 FieldAttribute fieldAttb = attributes[0];
 
-                if (fieldAttb is FieldFixedLengthAttribute)
+                if (fieldAttb is FieldFixedLengthAttribute attribute)
                 {
                     // Fixed Field
                     if (recordAttribute is DelimitedRecordAttribute)
@@ -254,8 +254,8 @@ namespace FileHelpers
                                                     "' can't be marked with FieldFixedLength attribute, it is only for the FixedLengthRecords not for delimited ones.");
                     }
 
-                    var attbFixedLength = (FieldFixedLengthAttribute)fieldAttb;
-                    var attbAlign = Attributes.GetFirst<FieldAlignAttribute>(mi);
+                    FieldFixedLengthAttribute attbFixedLength = attribute;
+                    FieldAlignAttribute attbAlign = Attributes.GetFirst<FieldAlignAttribute>(mi);
 
                     res = new FixedLengthField(fi,
                         attbFixedLength.Length,
@@ -264,7 +264,7 @@ namespace FileHelpers
                         recordAttribute.DefaultCultureName);
                     ((FixedLengthField)res).FixedMode = ((FixedLengthRecordAttribute)recordAttribute).FixedMode;
                 }
-                else if (fieldAttb is FieldDelimiterAttribute)
+                else if (fieldAttb is FieldDelimiterAttribute attribute1)
                 {
                     // Delimited Field
                     if (recordAttribute is FixedLengthRecordAttribute)
@@ -274,7 +274,7 @@ namespace FileHelpers
                     }
 
                     res = new DelimitedField(fi,
-                        ((FieldDelimiterAttribute)fieldAttb).Delimiter,
+                        attribute1.Delimiter,
                         recordAttribute.DefaultCultureName);
                 }
                 else
@@ -286,9 +286,7 @@ namespace FileHelpers
             }
             else // attributes.Length == 0
             {
-                var delimitedRecordAttribute = recordAttribute as DelimitedRecordAttribute;
-
-                if (delimitedRecordAttribute != null)
+                if (recordAttribute is DelimitedRecordAttribute delimitedRecordAttribute)
                 {
                     res = new DelimitedField(fi,
                         delimitedRecordAttribute.Separator,
@@ -384,17 +382,17 @@ namespace FileHelpers
             if (fi.IsDefined(typeof(CompilerGeneratedAttribute), false))
             {
                 if (fi.Name.EndsWith("__BackingField") &&
-                    fi.Name.StartsWith("<") &&
-                    fi.Name.Contains(">"))
-                    return fi.Name.Substring(1, fi.Name.IndexOf(">") - 1);
+                    fi.Name.StartsWith('<') &&
+                    fi.Name.Contains('>'))
+                    return fi.Name[1..fi.Name.IndexOf('>')];
 
             }
 
             if (fi.IsDefined(typeof(DebuggerBrowsableAttribute), false))
             {
-                if (fi.Name.EndsWith("@") && !fi.IsPublic)
+                if (fi.Name.EndsWith('@') && !fi.IsPublic)
                 {
-                    var name = fi.Name.Substring(0, fi.Name.Length - 1);
+                    string name = fi.Name[..^1];
 
                     if (fi.DeclaringType?.GetProperty(name) != null)
                         return name;
@@ -440,7 +438,7 @@ namespace FileHelpers
             FieldFriendlyName = AutoPropertyName(fi);
             if (string.IsNullOrEmpty(FieldFriendlyName) == false)
             {
-                var prop = fi.DeclaringType.GetProperty(FieldFriendlyName);
+                PropertyInfo prop = fi.DeclaringType.GetProperty(FieldFriendlyName);
                 if (prop == null)
                 {
                     FieldFriendlyName = null;
@@ -462,7 +460,7 @@ namespace FileHelpers
 
             if (attribs.Length > 0)
             {
-                var conv = (FieldConverterAttribute)attribs[0];
+                FieldConverterAttribute conv = (FieldConverterAttribute)attribs[0];
                 Converter = conv.Converter;
                 conv.ValidateTypes(FieldInfo);
             }
@@ -590,7 +588,7 @@ namespace FileHelpers
 
                 int i = 0;
 
-                var res = new ArrayList(Math.Max(ArrayMinLength, 10));
+                ArrayList res = new(Math.Max(ArrayMinLength, 10));
 
                 while (line.mCurrentPos - CharsToDiscard < line.mLineStr.Length &&
                        i < ArrayMaxLength)
@@ -603,7 +601,7 @@ namespace FileHelpers
 
                     try
                     {
-                        var value = AssignFromString(info, line);
+                        AssignResult value = AssignFromString(info, line);
 
                         if (value.NullValueUsed &&
                             i == 0 &&
@@ -626,7 +624,7 @@ namespace FileHelpers
                 if (res.Count < ArrayMinLength)
                 {
                     throw new InvalidOperationException(
-                        $"Line: {line.mReader.LineNumber.ToString()} Column: {line.mCurrentPos.ToString()} Field: {FieldInfo.Name}. The array has only {res.Count} values, less than the minimum length of {ArrayMinLength}");
+                        $"Line: {line.mReader.LineNumber} Column: {line.mCurrentPos} Field: {FieldInfo.Name}. The array has only {res.Count} values, less than the minimum length of {ArrayMinLength}");
                 }
                 else if (IsLast && line.IsEOL() == false)
                 {
@@ -659,7 +657,7 @@ namespace FileHelpers
         /// <returns>Object to assign to field</returns>
         private AssignResult AssignFromString(ExtractedInfo fieldString, LineInfo line)
         {
-            var extractedString = fieldString.ExtractedString();
+            string extractedString = fieldString.ExtractedString();
 
             try
             {
@@ -690,10 +688,9 @@ namespace FileHelpers
                 }
                 else
                 {
-                    var trimmedString = extractedString.Trim();
+                    string trimmedString = extractedString.Trim();
 
-                    if (Converter.CustomNullHandling == false &&
-                        trimmedString.Length == 0)
+                    if (string.IsNullOrEmpty(trimmedString))
                     {
                         return new AssignResult
                         {
@@ -764,23 +761,14 @@ namespace FileHelpers
 
         private string TrimString(string extractedString)
         {
-            switch (TrimMode)
+            return TrimMode switch
             {
-                case TrimMode.None:
-                    return extractedString;
-
-                case TrimMode.Both:
-                    return extractedString.Trim();
-
-                case TrimMode.Left:
-                    return extractedString.TrimStart();
-
-                case TrimMode.Right:
-                    return extractedString.TrimEnd();
-
-                default:
-                    throw new Exception("Trim mode invalid in FieldBase.TrimString -> " + TrimMode.ToString());
-            }
+                TrimMode.None => extractedString,
+                TrimMode.Both => extractedString.Trim(),
+                TrimMode.Left => extractedString.TrimStart(),
+                TrimMode.Right => extractedString.TrimEnd(),
+                _ => throw new Exception("Trim mode invalid in FieldBase.TrimString -> " + TrimMode.ToString()),
+            };
         }
 
         /// <summary>
@@ -925,7 +913,7 @@ namespace FileHelpers
                     return;
                 }
 
-                var array = (IList)fieldValue;
+                IList array = (IList)fieldValue;
 
                 if (array.Count < ArrayMinLength)
                 {
@@ -957,7 +945,7 @@ namespace FileHelpers
         /// <returns>a complete copy of the Field object</returns>
         internal FieldBase Clone()
         {
-            var res = CreateClone();
+            FieldBase res = CreateClone();
 
             res.FieldType = FieldType;
             res.Converter = Converter;

@@ -121,7 +121,7 @@ namespace FileHelpers
         /// <returns>true if record to be skipped</returns>
         protected bool OnAfterReadRecord(string line, T record, bool lineChanged, int lineNumber)
         {
-            var e = new AfterReadEventArgs<T>(this, line, lineChanged, record, lineNumber);
+            AfterReadEventArgs<T> e = new(this, line, lineChanged, record, lineNumber);
 
             if (RecordInfo.NotifyRead)
                 ((INotifyRead) record).AfterRead(e);
@@ -141,7 +141,7 @@ namespace FileHelpers
         /// <returns>true if record is to be dropped</returns>
         protected bool OnBeforeWriteRecord(T record, int lineNumber)
         {
-            var e = new BeforeWriteEventArgs<T>(this, record, lineNumber);
+            BeforeWriteEventArgs<T> e = new(this, record, lineNumber);
 
             if (RecordInfo.NotifyWrite)
                 ((INotifyWrite) record).BeforeWrite(e);
@@ -160,13 +160,12 @@ namespace FileHelpers
         /// <returns>Record to be written</returns>
         protected string OnAfterWriteRecord(string line, T record)
         {
-            var e = new AfterWriteEventArgs<T>(this, record, LineNumber, line);
+            AfterWriteEventArgs<T> e = new(this, record, LineNumber, line);
 
             if (RecordInfo.NotifyWrite)
                 ((INotifyWrite) record).AfterWrite(e);
 
-            if (AfterWriteRecord != null)
-                AfterWriteRecord.Invoke(this, e);
+            AfterWriteRecord?.Invoke(this, e);
 
             return e.RecordLine;
         }
@@ -226,7 +225,7 @@ namespace FileHelpers
                     case ErrorMode.IgnoreAndContinue:
                         break;
                     case ErrorMode.SaveAndContinue:
-                        var err = new ErrorInfo
+                        ErrorInfo err = new()
                         {
                             mLineNumber = mLineNumber,
                             mExceptionInfo = ex,
@@ -249,7 +248,7 @@ namespace FileHelpers
             if (MustNotifyProgress) // Avoid object creation
                 OnProgress(new ProgressEventArgs(currentRecord, -1));
 
-            var skip = false;
+            bool skip = false;
             BeforeReadEventArgs<T> e = null;
             bool notifyRead = MustNotifyReadForRecord(recordInfo);
             if (notifyRead)
@@ -262,7 +261,7 @@ namespace FileHelpers
 
             if (skip == false)
             {
-                var values = new object[recordInfo.FieldCount];
+                object[] values = new object[recordInfo.FieldCount];
                 if (recordInfo.Operations.StringToRecord(record, line, values))
                 {
                     if (notifyRead)

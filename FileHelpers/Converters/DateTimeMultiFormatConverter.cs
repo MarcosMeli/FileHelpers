@@ -56,8 +56,7 @@ namespace FileHelpers.Converters
         /// <returns>string DateTime value</returns>
         public override object StringToField(string from)
         {
-            if (from == null)
-                from = string.Empty;
+            from ??= string.Empty;
 
             DateTime val;
             if (!DateTime.TryParseExact(from.Trim(), mFormats, null, DateTimeStyles.None, out val))
@@ -74,7 +73,7 @@ namespace FileHelpers.Converters
         /// <returns>string DateTime value</returns>
         private string CreateFormats()
         {
-            var sb = new StringBuilder();
+            StringBuilder sb = new();
 
             for (int i = 0; i < mFormats.Length; i++)
             {

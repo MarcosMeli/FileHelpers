@@ -52,7 +52,7 @@ namespace FileHelpers
             }
         }
 
-        private ErrorManager mSourceErrorManager = new ErrorManager();
+        private ErrorManager mSourceErrorManager = new();
 
         /// <summary>
         /// Allow access the <see cref="ErrorManager"/> of the engine used to
@@ -63,7 +63,7 @@ namespace FileHelpers
             get { return mSourceErrorManager; }
         }
 
-        private ErrorManager mDestinationErrorManager = new ErrorManager();
+        private ErrorManager mDestinationErrorManager = new();
 
         /// <summary>
         /// Allow access the <see cref="ErrorManager"/> of the engine used to
@@ -188,16 +188,16 @@ namespace FileHelpers
         /// <returns>The transformed records.</returns>
         public TDestination[] ReadAndTransformRecords(string sourceFile)
         {
-            var engine = new FileHelperAsyncEngine<TSource>(mSourceEncoding) {
+            FileHelperAsyncEngine<TSource> engine = new(mSourceEncoding) {
                 ErrorMode = ErrorMode
             };
             mSourceErrorManager = engine.ErrorManager;
             mDestinationErrorManager = new ErrorManager(ErrorMode);
 
-            var res = new List<TDestination>();
+            List<TDestination> res = [];
 
             engine.BeginReadFile(sourceFile);
-            foreach (var record in engine)
+            foreach (TSource record in engine)
                 res.Add(record.TransformTo());
             engine.Close();
 
@@ -208,8 +208,8 @@ namespace FileHelpers
 
         private TDestination[] CoreTransform(InternalStreamReader sourceFile, StreamWriter destFile)
         {
-            var sourceEngine = new FileHelperEngine<TSource>(mSourceEncoding);
-            var destEngine = new FileHelperEngine<TDestination>(mDestinationEncoding);
+            FileHelperEngine<TSource> sourceEngine = new(mSourceEncoding);
+            FileHelperEngine<TDestination> destEngine = new(mDestinationEncoding);
 
             sourceEngine.ErrorMode = ErrorMode;
             destEngine.ErrorManager.ErrorMode = ErrorMode;
@@ -227,7 +227,7 @@ namespace FileHelpers
 
         private TDestination[] CoreTransformRecords(TSource[] sourceRecords)
         {
-            var res = new List<TDestination>(sourceRecords.Length);
+            List<TDestination> res = new(sourceRecords.Length);
 
             for (int i = 0; i < sourceRecords.Length; i++)
                 res.Add(sourceRecords[i].TransformTo());
@@ -240,10 +240,10 @@ namespace FileHelpers
             TDestination[] tempRes;
 
             using (
-                var fs = new InternalStreamReader(sourceFile, mSourceEncoding, true, EngineBase.DefaultReadBufferSize*10)
+                InternalStreamReader fs = new(sourceFile, mSourceEncoding, true, EngineBase.DefaultReadBufferSize*10)
                 ) {
                 using (
-                    var ds = new StreamWriter(destFile,
+                    StreamWriter ds = new(destFile,
                         false,
                         mDestinationEncoding,
                         EngineBase.DefaultWriteBufferSize*10)) {
@@ -260,8 +260,8 @@ namespace FileHelpers
 
         private int CoreTransformAsync(TextReader sourceFile, StreamWriter destFile)
         {
-            var sourceEngine = new FileHelperAsyncEngine<TSource>();
-            var destEngine = new FileHelperAsyncEngine<TDestination>();
+            FileHelperAsyncEngine<TSource> sourceEngine = new();
+            FileHelperAsyncEngine<TDestination> destEngine = new();
 
             sourceEngine.ErrorMode = ErrorMode;
             destEngine.ErrorMode = ErrorMode;
@@ -275,7 +275,7 @@ namespace FileHelpers
             sourceEngine.BeginReadStream(sourceFile);
             destEngine.BeginWriteStream(destFile);
 
-            foreach (var record in sourceEngine)
+            foreach (TSource record in sourceEngine)
                 destEngine.WriteNext(record.TransformTo());
 
             sourceEngine.Close();

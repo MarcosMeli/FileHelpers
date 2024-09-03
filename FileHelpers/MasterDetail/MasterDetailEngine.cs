@@ -81,7 +81,7 @@ namespace FileHelpers.MasterDetail
             mMasterInfo = FileHelpers.RecordInfo.Resolve(mMasterType);
             MasterOptions = CreateRecordOptionsCore(mMasterInfo);
 
-            var sel = new MasterDetailEngine<object, object>.CommonSelectorInternal(action,
+            MasterDetailEngine<object, object>.CommonSelectorInternal sel = new(action,
                 selector,
                 mMasterInfo.IgnoreEmptyLines || RecordInfo.IgnoreEmptyLines);
             mRecordSelector = new MasterDetailSelector(sel.CommonSelectorMethod);
@@ -204,14 +204,12 @@ namespace FileHelpers.MasterDetail
         /// <include file='MasterDetailEngine.docs.xml' path='doc/ReadFile/*'/>
         public MasterDetails<TMaster, TDetail>[] ReadFile(string fileName)
         {
-            using (var fs = new StreamReader(fileName, mEncoding, true, DefaultReadBufferSize))
-            {
-                MasterDetails<TMaster, TDetail>[] tempRes;
-                tempRes = ReadStream(fs);
-                fs.Close();
+            using StreamReader fs = new(fileName, mEncoding, true, DefaultReadBufferSize);
+            MasterDetails<TMaster, TDetail>[] tempRes;
+            tempRes = ReadStream(fs);
+            fs.Close();
 
-                return tempRes;
-            }
+            return tempRes;
         }
 
         #endregion
@@ -227,22 +225,22 @@ namespace FileHelpers.MasterDetail
             if (RecordSelector == null)
                 throw new BadUsageException("The RecordSelector can't be null on read operations.");
 
-            var recordReader = new NewLineDelimitedRecordReader(reader);
+            NewLineDelimitedRecordReader recordReader = new(reader);
 
             ResetFields();
             HeaderText = string.Empty;
             mFooterText = string.Empty;
 
-            var resArray = new ArrayList();
+            ArrayList resArray = [];
 
-            using (var freader = new ForwardReader(recordReader, mMasterInfo.IgnoreLast))
+            using (ForwardReader freader = new(recordReader, mMasterInfo.IgnoreLast))
             {
                 freader.DiscardForward = true;
 
                 mLineNumber = 1;
 
-                var completeLine = freader.ReadNextLine();
-                var currentLine = completeLine;
+                string completeLine = freader.ReadNextLine();
+                string currentLine = completeLine;
 
                 if (MustNotifyProgress) // Avoid object creation
                     OnProgress(new ProgressEventArgs(0, -1));
@@ -262,15 +260,15 @@ namespace FileHelpers.MasterDetail
                 bool byPass = false;
 
                 MasterDetails<TMaster, TDetail> record = null;
-                var tmpDetails = new ArrayList();
+                ArrayList tmpDetails = [];
 
-                var line = new LineInfo(currentLine)
+                LineInfo line = new(currentLine)
                 {
                     mReader = freader
                 };
 
-                var valuesMaster = new object[mMasterInfo.FieldCount];
-                var valuesDetail = new object[RecordInfo.FieldCount];
+                object[] valuesMaster = new object[mMasterInfo.FieldCount];
+                object[] valuesDetail = new object[RecordInfo.FieldCount];
 
                 while (currentLine != null)
                 {
@@ -282,7 +280,7 @@ namespace FileHelpers.MasterDetail
 
                         if (MustNotifyProgress) // Avoid object creation
                             OnProgress(new ProgressEventArgs(currentRecord, -1));
-                        var action = RecordAction.Skip;
+                        RecordAction action = RecordAction.Skip;
                         try
                         {
                             action = RecordSelector(currentLine);
@@ -304,7 +302,7 @@ namespace FileHelpers.MasterDetail
                                 mTotalRecords++;
                                 record = new MasterDetails<TMaster, TDetail>();
                                 tmpDetails.Clear();
-                                var lastMaster = (TMaster)mMasterInfo.Operations.StringToRecord(line, valuesMaster);
+                                TMaster lastMaster = (TMaster)mMasterInfo.Operations.StringToRecord(line, valuesMaster);
 
                                 if (lastMaster != null)
                                     record.Master = lastMaster;
@@ -312,7 +310,7 @@ namespace FileHelpers.MasterDetail
                                 break;
 
                             case RecordAction.Detail:
-                                var lastChild = (TDetail)RecordInfo.Operations.StringToRecord(line, valuesDetail);
+                                TDetail lastChild = (TDetail)RecordInfo.Operations.StringToRecord(line, valuesDetail);
 
                                 if (lastChild != null)
                                     tmpDetails.Add(lastChild);
@@ -332,7 +330,7 @@ namespace FileHelpers.MasterDetail
                             case ErrorMode.IgnoreAndContinue:
                                 break;
                             case ErrorMode.SaveAndContinue:
-                                var err = new ErrorInfo
+                                ErrorInfo err = new()
                                 {
                                     mLineNumber = mLineNumber,
                                     mExceptionInfo = ex,
@@ -373,7 +371,7 @@ namespace FileHelpers.MasterDetail
         /// <include file='MasterDetailEngine.docs.xml' path='doc/ReadString/*'/>
         public MasterDetails<TMaster, TDetail>[] ReadString(string source)
         {
-            var reader = new StringReader(source);
+            StringReader reader = new(source);
             MasterDetails<TMaster, TDetail>[] res = ReadStream(reader);
             reader.Close();
             return res;
@@ -392,11 +390,9 @@ namespace FileHelpers.MasterDetail
         /// <include file='MasterDetailEngine.docs.xml' path='doc/WriteFile2/*'/>
         public void WriteFile(string fileName, IEnumerable<MasterDetails<TMaster, TDetail>> records, int maxRecords)
         {
-            using (var fs = new StreamWriter(fileName, false, mEncoding, DefaultWriteBufferSize))
-            {
-                WriteStream(fs, records, maxRecords);
-                fs.Close();
-            }
+            using StreamWriter fs = new(fileName, false, mEncoding, DefaultWriteBufferSize);
+            WriteStream(fs, records, maxRecords);
+            fs.Close();
         }
 
         #endregion
@@ -440,7 +436,7 @@ namespace FileHelpers.MasterDetail
 
             int recIndex = 0;
 
-            foreach (var rec in records)
+            foreach (MasterDetails<TMaster, TDetail> rec in records)
             {
                 if (recIndex == maxRecords)
                     break;
@@ -474,7 +470,7 @@ namespace FileHelpers.MasterDetail
                         case ErrorMode.IgnoreAndContinue:
                             break;
                         case ErrorMode.SaveAndContinue:
-                            var err = new ErrorInfo
+                            ErrorInfo err = new()
                             {
                                 mLineNumber = mLineNumber,
                                 mExceptionInfo = ex,
@@ -505,8 +501,8 @@ namespace FileHelpers.MasterDetail
         /// <include file='MasterDetailEngine.docs.xml' path='doc/WriteString2/*'/>
         public string WriteString(IEnumerable<MasterDetails<TMaster, TDetail>> records, int maxRecords)
         {
-            var sb = new StringBuilder();
-            var writer = new StringWriter(sb);
+            StringBuilder sb = new();
+            StringWriter writer = new(sb);
             WriteStream(writer, records, maxRecords);
             string res = writer.ToString();
             writer.Close();
@@ -526,19 +522,16 @@ namespace FileHelpers.MasterDetail
         /// <include file='MasterDetailEngine.docs.xml' path='doc/AppendToFile2/*'/>
         public void AppendToFile(string fileName, IEnumerable<MasterDetails<TMaster, TDetail>> records)
         {
-            using (
-                TextWriter writer = StreamHelper.CreateFileAppender(fileName,
+            using TextWriter writer = StreamHelper.CreateFileAppender(fileName,
                     mEncoding,
                     true,
                     false,
-                    DefaultWriteBufferSize))
-            {
-                HeaderText = string.Empty;
-                mFooterText = string.Empty;
+                    DefaultWriteBufferSize);
+            HeaderText = string.Empty;
+            mFooterText = string.Empty;
 
-                WriteStream(writer, records);
-                writer.Close();
-            }
+            WriteStream(writer, records);
+            writer.Close();
         }
 
         #endregion

@@ -40,7 +40,7 @@ namespace FileHelpers
         /// <returns>The read records.</returns>
         public static object[] ReadFile(Type recordClass, string fileName, int maxRecords)
         {
-            var engine = new FileHelperEngine(recordClass);
+            FileHelperEngine engine = new(recordClass);
             return engine.ReadFile(fileName, maxRecords);
         }
 
@@ -66,7 +66,7 @@ namespace FileHelpers
         /// <returns>The DataTable representing all the read records.</returns>
         public static DataTable ReadFileAsDT(Type recordClass, string fileName, int maxRecords)
         {
-            var engine = new FileHelperEngine(recordClass);
+            FileHelperEngine engine = new(recordClass);
 #pragma warning disable 618
             return engine.ReadFileAsDT(fileName, maxRecords);
 #pragma warning restore 618
@@ -92,7 +92,7 @@ namespace FileHelpers
         /// <returns>The read records.</returns>
         public static T[] ReadFile<T>(string fileName, int maxRecords) where T : class
         {
-            var engine = new FileHelperEngine<T>();
+            FileHelperEngine<T> engine = new();
             return engine.ReadFile(fileName, maxRecords);
         }
 
@@ -118,7 +118,7 @@ namespace FileHelpers
         /// <returns>The read records.</returns>
         public static object[] ReadString(Type recordClass, string input, int maxRecords)
         {
-            var engine = new FileHelperEngine(recordClass);
+            FileHelperEngine engine = new(recordClass);
             return engine.ReadString(input, maxRecords);
         }
 
@@ -130,7 +130,7 @@ namespace FileHelpers
         /// <returns>The read records.</returns>
         public static T[] ReadString<T>(string input) where T : class
         {
-            var engine = new FileHelperEngine<T>();
+            FileHelperEngine<T> engine = new();
             return engine.ReadString(input);
         }
 
@@ -142,7 +142,7 @@ namespace FileHelpers
         /// <param name="records">The records to write (Can be an array, List, etc)</param>
         public static void WriteFile<T>(string fileName, IEnumerable<T> records) where T : class
         {
-            var engine = new FileHelperEngine<T>();
+            FileHelperEngine<T> engine = new();
             engine.WriteFile(fileName, records);
         }
 
@@ -154,7 +154,7 @@ namespace FileHelpers
         /// <returns>The string with the written records.</returns>
         public static string WriteString<T>(IEnumerable<T> records) where T : class
         {
-            var engine = new FileHelperEngine<T>();
+            FileHelperEngine<T> engine = new();
             return engine.WriteString(records);
         }
 
@@ -172,7 +172,7 @@ namespace FileHelpers
             where TSource : class, ITransformable<TDest>
             where TDest : class
         {
-            var engine = new FileTransformEngine<TSource, TDest>();
+            FileTransformEngine<TSource, TDest> engine = new();
             return engine.TransformFileFast(sourceFile, destFile);
         }
 
@@ -189,7 +189,7 @@ namespace FileHelpers
             where TSource : class, ITransformable<TDest>
             where TDest : class
         {
-            var engine = new FileTransformEngine<TSource, TDest>();
+            FileTransformEngine<TSource, TDest> engine = new();
             return engine.TransformFile(sourceFile, destFile);
         }
 
@@ -208,7 +208,7 @@ namespace FileHelpers
                     "The record class must implement the interface IComparable to use the Sort feature.");
             }
 
-            var engine = new FileHelperEngine(recordClass);
+            FileHelperEngine engine = new(recordClass);
             object[] res = engine.ReadFile(fileName);
 
             if (res.Length == 0)
@@ -234,7 +234,7 @@ namespace FileHelpers
                     "The record class must implement the interface IComparable to use the Sort feature.");
             }
 
-            var engine = new FileHelperEngine(recordClass);
+            FileHelperEngine engine = new(recordClass);
             object[] res = engine.ReadFile(sourceFile);
 
             if (res.Length == 0)
@@ -258,12 +258,8 @@ namespace FileHelpers
             string sourceFile,
             string sortedFile)
         {
-            var engine = new FileHelperEngine(recordClass);
-            FieldInfo fi = engine.RecordInfo.GetFieldInfo(fieldName);
-
-            if (fi == null)
-                throw new BadUsageException("The record class does not contain the field " + fieldName);
-
+            FileHelperEngine engine = new(recordClass);
+            FieldInfo fi = engine.RecordInfo.GetFieldInfo(fieldName) ?? throw new BadUsageException("The record class does not contain the field " + fieldName);
             object[] res = engine.ReadFile(sourceFile);
 
             IComparer comparer = new FieldComparer(fi, asc);
@@ -294,12 +290,8 @@ namespace FileHelpers
         {
             if (records.Length > 0 &&
                 records[0] != null) {
-                var engine = new FileHelperEngine(records[0].GetType());
-                FieldInfo fi = engine.RecordInfo.GetFieldInfo(fieldName);
-
-                if (fi == null)
-                    throw new BadUsageException("The record class does not contain the field " + fieldName);
-
+                FileHelperEngine engine = new(records[0].GetType());
+                FieldInfo fi = engine.RecordInfo.GetFieldInfo(fieldName) ?? throw new BadUsageException("The record class does not contain the field " + fieldName);
                 IComparer comparer = new FieldComparer(fi, ascending);
 
                 Array.Sort(records, comparer);
@@ -356,7 +348,7 @@ namespace FileHelpers
             /// <returns>0 if equal, -1 if x &lt; y, 1 otherwise</returns>
             public int Compare(object x, object y)
             {
-                var xv = mFieldInfo.GetValue(x) as IComparable;
+                IComparable xv = mFieldInfo.GetValue(x) as IComparable;
                 return xv.CompareTo(mFieldInfo.GetValue(y)) * mAscending;
             }
         }
@@ -386,7 +378,7 @@ namespace FileHelpers
         public static DataTable RecordsToDataTable(ICollection records, int maxRecords)
         {
             IRecordInfo ri = null;
-            foreach (var obj in records) {
+            foreach (object obj in records) {
                 if (obj != null) {
                     ri = RecordInfo.Resolve(obj.GetType());
                     break;
@@ -435,30 +427,31 @@ namespace FileHelpers
         /// </summary>
         public static void MergeFiles(Type recordType, string file1, string file2, string destinationFile)
         {
-            using (var engineRead = new FileHelperAsyncEngine(recordType))
-            using (var engineWrite = new FileHelperAsyncEngine(recordType)) {
-                engineWrite.BeginWriteFile(destinationFile);
+            using FileHelperAsyncEngine engineRead = new(recordType);
+            using FileHelperAsyncEngine engineWrite = new(recordType);
+            engineWrite.BeginWriteFile(destinationFile);
 
-                object[] readRecords;
+            object[] readRecords;
 
-                // Read FILE 1
-                engineRead.BeginReadFile(file1);
+            // Read FILE 1
+            engineRead.BeginReadFile(file1);
 
+            readRecords = engineRead.ReadNexts(50);
+            while (readRecords.Length > 0)
+            {
+                engineWrite.WriteNexts(readRecords);
                 readRecords = engineRead.ReadNexts(50);
-                while (readRecords.Length > 0) {
-                    engineWrite.WriteNexts(readRecords);
-                    readRecords = engineRead.ReadNexts(50);
-                }
-                engineRead.Close();
+            }
+            engineRead.Close();
 
-                // Read FILE 2
-                engineRead.BeginReadFile(file2);
+            // Read FILE 2
+            engineRead.BeginReadFile(file2);
 
+            readRecords = engineRead.ReadNexts(50);
+            while (readRecords.Length > 0)
+            {
+                engineWrite.WriteNexts(readRecords);
                 readRecords = engineRead.ReadNexts(50);
-                while (readRecords.Length > 0) {
-                    engineWrite.WriteNexts(readRecords);
-                    readRecords = engineRead.ReadNexts(50);
-                }
             }
         }
 
@@ -497,14 +490,14 @@ namespace FileHelpers
             string field,
             bool ascending)
         {
-            var engine = new FileHelperEngine(recordType);
+            FileHelperEngine engine = new(recordType);
 
 #pragma warning disable 618
-            var list = engine.ReadFileAsList(file1);
+            List<object> list = engine.ReadFileAsList(file1);
             list.AddRange(engine.ReadFileAsList(file2));
 #pragma warning restore 618
 
-            var res = list.ToArray();
+            object[] res = list.ToArray();
             list = null; // <- better performance (memory)
 
             SortRecordsByField(res, field, ascending);
@@ -525,14 +518,14 @@ namespace FileHelpers
         /// <returns>The merged and sorted records.</returns>
         public static object[] MergeAndSortFile(Type recordType, string file1, string file2, string destFile)
         {
-            var engine = new FileHelperEngine(recordType);
+            FileHelperEngine engine = new(recordType);
 
 #pragma warning disable 618
-            var list = engine.ReadFileAsList(file1);
+            List<object> list = engine.ReadFileAsList(file1);
             list.AddRange(engine.ReadFileAsList(file2));
 #pragma warning restore 618
 
-            var res = list.ToArray();
+            object[] res = list.ToArray();
             list = null; // <- better performance (memory)
 
             SortRecords(res);
@@ -631,7 +624,7 @@ namespace FileHelpers
                 arr.Length <= 1)
                 return arr;
 
-            var nodup = new List<T>();
+            List<T> nodup = [];
 
             for (int i = 0; i < arr.Length; i++) {
                 bool isUnique = true;
@@ -717,7 +710,7 @@ namespace FileHelpers
             int headerLines,
             Encoding encoding)
         {
-            var engine = new FileHelperAsyncEngine<RecordIndexer>(encoding);
+            FileHelperAsyncEngine<RecordIndexer> engine = new(encoding);
             ((DelimitedRecordOptions) engine.Options).Delimiter = delimiter.ToString();
             engine.Options.IgnoreFirstLines = headerLines;
             engine.BeginReadFile(filename);
@@ -734,7 +727,7 @@ namespace FileHelpers
         public static void SortBigFile<T>(string source, string destination)
             where T: class, IComparable<T>
         {
-            var sorter = new BigFileSorter<T>();
+            BigFileSorter<T> sorter = new();
             sorter.Sort(source, destination);
         }
 
@@ -745,7 +738,7 @@ namespace FileHelpers
         public static void SortBigFile<T>(Encoding encoding, string source, string destination)
             where T : class, IComparable<T>
         {
-            var sorter = new BigFileSorter<T>(encoding);
+            BigFileSorter<T> sorter = new(encoding);
             sorter.Sort(source, destination);
         }
     }

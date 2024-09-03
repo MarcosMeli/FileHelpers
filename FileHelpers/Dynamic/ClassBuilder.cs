@@ -50,8 +50,8 @@ namespace FileHelpers.Dynamic
         {
             return ClassFromString(classStr, className, NetLanguage.CSharp);
         }
-        private static List<string> mReferences = new List<string>();
-        private static readonly object mReferencesLock = new object();
+        private static readonly List<string> mReferences = [];
+        private static readonly object mReferencesLock = new();
 
         /// <summary>Compiles the source code passed and returns the Type with the name className.</summary>
         /// <param name="classStr">The Source Code of the class in the specified language</param>
@@ -66,7 +66,7 @@ namespace FileHelpers.Dynamic
                 throw new BadUsageException("There is not enough text to be a proper class, load your class and try again");
             }
 
-            var code = new StringBuilder();
+            StringBuilder code = new();
 
             switch (lang)
             {
@@ -82,13 +82,13 @@ namespace FileHelpers.Dynamic
 
             code.Append(classStr);
 
-            List<MetadataReference> references = new List<MetadataReference>();
+            List<MetadataReference> references = [];
 
             lock (mReferencesLock)
             {
-                if (!mReferences.Any())
+                if (mReferences.Count == 0)
                 {
-                    foreach (var loadedAssembly in AppDomain.CurrentDomain.GetAssemblies())
+                    foreach (Assembly loadedAssembly in AppDomain.CurrentDomain.GetAssemblies())
                     {
                         try
                         {
@@ -143,18 +143,18 @@ namespace FileHelpers.Dynamic
                     throw new ArgumentOutOfRangeException(nameof(lang), lang, null);
             }
 
-            using var ms = new MemoryStream();
-            var result = compilation.Emit(ms);
+            using MemoryStream ms = new();
+            Microsoft.CodeAnalysis.Emit.EmitResult result = compilation.Emit(ms);
 
             if (!result.Success)
             {
-                var errors = result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)
+                IEnumerable<string> errors = result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)
                     .Select(d => $"Line {d.Location.GetLineSpan().StartLinePosition.Line + 1}: {d.GetMessage()}");
                 throw new Exception($"Error Compiling Expression:\n{string.Join("\n", errors)}");
             }
 
             ms.Seek(0, SeekOrigin.Begin);
-            var assembly = AssemblyLoadContext.Default.LoadFromStream(ms);
+            Assembly assembly = AssemblyLoadContext.Default.LoadFromStream(ms);
 
             return !string.IsNullOrEmpty(className)
                 ? assembly.GetType(className, true, true)
@@ -207,7 +207,7 @@ namespace FileHelpers.Dynamic
         /// <returns>The compiled class.</returns>
         public static Type ClassFromSourceFile(string filename, string className, NetLanguage lang)
         {
-            var reader = new StreamReader(filename);
+            StreamReader reader = new(filename);
             string classDef = reader.ReadToEnd();
             reader.Close();
 
@@ -232,7 +232,7 @@ namespace FileHelpers.Dynamic
         /// <param name="lang">The .NET Language used to write the source code.</param>
         public void SaveToSourceFile(string filename, NetLanguage lang)
         {
-            var writer = new StreamWriter(filename);
+            StreamWriter writer = new(filename);
             writer.Write(GetClassSourceCode(lang));
             writer.Close();
         }
@@ -249,7 +249,7 @@ namespace FileHelpers.Dynamic
         /// <param name="lang">The .NET Language used to write the source code.</param>
         public void SaveToBinaryFile(string filename, NetLanguage lang)
         {
-            var writer = new StreamWriter(filename);
+            StreamWriter writer = new(filename);
             writer.Write(GetClassBinaryCode(lang));
             writer.Close();
         }
@@ -269,7 +269,7 @@ namespace FileHelpers.Dynamic
             }
 
             mClassName = className;
-            AdditionalReferences = new List<Assembly>();
+            AdditionalReferences = [];
         }
 
         /// <summary>Generate the runtime record class to be used by the engines.</summary>
@@ -292,7 +292,7 @@ namespace FileHelpers.Dynamic
         /// List of all the fields in the class
         /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        internal ArrayList mFields = new ArrayList();
+        internal ArrayList mFields = [];
 
         /// <summary>
         /// Add a field to the class
@@ -414,11 +414,11 @@ namespace FileHelpers.Dynamic
         {
             ValidateClass();
 
-            var sb = new StringBuilder(100);
+            StringBuilder sb = new(100);
 
             BeginNamespace(lang, sb);
 
-            var attbs = new AttributesBuilder(lang);
+            AttributesBuilder attbs = new(lang);
 
             AddAttributesInternal(attbs);
             AddAttributesCode(attbs, lang);
@@ -434,7 +434,7 @@ namespace FileHelpers.Dynamic
                 case NetLanguage.CSharp:
                     sb.Append(GetVisibility(lang, mVisibility) + GetSealed(lang) + "class " + mClassName);
                     sb.Append(Environment.NewLine);
-                    sb.Append("{");
+                    sb.Append('{');
                     break;
             }
 
@@ -455,7 +455,7 @@ namespace FileHelpers.Dynamic
                     sb.Append("End Class");
                     break;
                 case NetLanguage.CSharp:
-                    sb.Append("}");
+                    sb.Append('}');
                     break;
             }
 
@@ -518,70 +518,63 @@ namespace FileHelpers.Dynamic
 
         private static byte[] Encrypt(byte[] clearData, byte[] key, byte[] iv)
         {
-            using (var ms = new MemoryStream())
+            using MemoryStream ms = new();
+            using Aes aes = Aes.Create();
+            aes.Key = key;
+            aes.IV = iv;
+
+            using (CryptoStream cs = new(ms, aes.CreateEncryptor(), CryptoStreamMode.Write))
             {
-                Rijndael alg = Rijndael.Create();
-                alg.Key = key;
-                alg.IV = iv;
-                using (var cs = new CryptoStream(ms, alg.CreateEncryptor(), CryptoStreamMode.Write))
-                {
-                    cs.Write(clearData, 0, clearData.Length);
-                    byte[] encryptedData = ms.ToArray();
-                    return encryptedData;
-                }
+                cs.Write(clearData, 0, clearData.Length);
             }
+
+            byte[] encryptedData = ms.ToArray();
+            return encryptedData;
         }
+
 
         private static string Encrypt(string clearText, string Password)
         {
             byte[] clearBytes = Encoding.Unicode.GetBytes(clearText);
 
-            using (var pdb = new PasswordDeriveBytes(Password,
-                new byte[] {
-                    0x49, 0x76, 0x61, 0x6e, 0x20, 0x4d,
-                    0x65, 0x64, 0x76, 0x65, 0x64, 0x65, 0x76
-                }))
-            {
-                byte[] encryptedData = Encrypt(clearBytes,
-                    pdb.GetBytes(32),
-                    pdb.GetBytes(16));
+            using PasswordDeriveBytes pdb = new(Password,
+                "Ivan Medvedev"u8.ToArray());
+            byte[] encryptedData = Encrypt(clearBytes,
+                pdb.GetBytes(32),
+                pdb.GetBytes(16));
 
-                return Convert.ToBase64String(encryptedData);
-            }
+            return Convert.ToBase64String(encryptedData);
         }
 
         // Decrypt a byte array into a byte array using a key and an IV 
-        private static byte[] Decrypt(byte[] cipherData, byte[] key, byte[] iv)
-        {
-            using (var ms = new MemoryStream())
-            {
-                Rijndael alg = Rijndael.Create();
-                alg.Key = key;
-                alg.IV = iv;
+        //private static byte[] Decrypt(byte[] cipherData, byte[] key, byte[] iv)
+        //{
+        //    using MemoryStream ms = new();
+        //    using Aes aes = Aes.Create();
+        //    aes.Key = key;
+        //    aes.IV = iv;
 
-                using (var cs = new CryptoStream(ms, alg.CreateDecryptor(), CryptoStreamMode.Write))
-                {
-                    cs.Write(cipherData, 0, cipherData.Length);
-                    var decryptedData = ms.ToArray();
+        //    using (CryptoStream cs = new(ms, aes.CreateDecryptor(), CryptoStreamMode.Write))
+        //    {
+        //        cs.Write(cipherData, 0, cipherData.Length);
+        //    }
 
-                    return decryptedData;
-                }
-            }
-        }
+        //    byte[] decryptedData = ms.ToArray();
+        //    return decryptedData;
+        //}
 
-        private static string Decrypt(string cipherText, string password)
-        {
-            var cipherBytes = Convert.FromBase64String(cipherText);
-            using (var pdb = new PasswordDeriveBytes(password,
-                new byte[] {
-                    0x49, 0x76, 0x61, 0x6e, 0x20, 0x4d, 0x65, 0x64, 0x76, 0x65, 0x64,
-                    0x65, 0x76
-                }))
-            {
-                var decryptedData = Decrypt(cipherBytes, pdb.GetBytes(32), pdb.GetBytes(16));
-                return Encoding.Unicode.GetString(decryptedData);
-            }
-        }
+
+        //private static string Decrypt(string cipherText, string password)
+        //{
+        //    byte[] cipherBytes = Convert.FromBase64String(cipherText);
+        //    using PasswordDeriveBytes pdb = new(password,
+        //        new byte[] {
+        //            0x49, 0x76, 0x61, 0x6e, 0x20, 0x4d, 0x65, 0x64, 0x76, 0x65, 0x64,
+        //            0x65, 0x76
+        //        });
+        //    byte[] decryptedData = Decrypt(cipherBytes, pdb.GetBytes(32), pdb.GetBytes(16));
+        //    return Encoding.Unicode.GetString(decryptedData);
+        //}
 
         #endregion
 
@@ -677,16 +670,12 @@ namespace FileHelpers.Dynamic
             if (!mSealedClass)
                 return "";
 
-            switch (lang)
+            return lang switch
             {
-                case NetLanguage.CSharp:
-                    return "sealed ";
-
-                case NetLanguage.VbNet:
-                    return "NotInheritable ";
-            }
-
-            return "";
+                NetLanguage.CSharp => "sealed ",
+                NetLanguage.VbNet => "NotInheritable ",
+                _ => "",
+            };
         }
 
         /// <summary>
@@ -705,7 +694,7 @@ namespace FileHelpers.Dynamic
                     sb.Append("namespace ");
                     sb.Append(mNamespace);
                     sb.Append(Environment.NewLine);
-                    sb.Append("{");
+                    sb.Append('{');
                     break;
 
                 case NetLanguage.VbNet:
@@ -733,7 +722,7 @@ namespace FileHelpers.Dynamic
             switch (lang)
             {
                 case NetLanguage.CSharp:
-                    sb.Append("}");
+                    sb.Append('}');
                     break;
 
                 case NetLanguage.VbNet:
@@ -752,7 +741,7 @@ namespace FileHelpers.Dynamic
         /// <returns>A new instance of a ClassBuilder inheritor: <see cref="DelimitedClassBuilder"/> or <see cref="FixedLengthClassBuilder"/> </returns>
         public static ClassBuilder LoadFromXmlString(string xml)
         {
-            var document = new XmlDocument();
+            XmlDocument document = new();
             document.Load(new StringReader(xml));
 
             return LoadFromXml(document);
@@ -846,7 +835,7 @@ namespace FileHelpers.Dynamic
         /// <returns>A new instance of a ClassBuilder inheritor: <see cref="DelimitedClassBuilder"/> or <see cref="FixedLengthClassBuilder"/> </returns>
         public static ClassBuilder LoadFromXml(string filename)
         {
-            var document = new XmlDocument();
+            XmlDocument document = new();
             document.Load(filename);
 
             return LoadFromXml(document);
@@ -858,9 +847,9 @@ namespace FileHelpers.Dynamic
         /// <returns>The representation of the current record class as xml string.</returns>
         public string SaveToXmlString()
         {
-            var sb = new StringBuilder();
+            StringBuilder sb = new();
 
-            using (var writer = new StringWriter(sb))
+            using (StringWriter writer = new(sb))
                 SaveToXml(writer);
 
             return sb.ToString();
@@ -872,8 +861,8 @@ namespace FileHelpers.Dynamic
         /// <param name="filename">A file name to write to.</param>
         public void SaveToXml(string filename)
         {
-            using (var stream = new FileStream(filename, FileMode.Create))
-                SaveToXml(stream);
+            using FileStream stream = new(filename, FileMode.Create);
+            SaveToXml(stream);
         }
 
         /// <summary>
@@ -882,8 +871,8 @@ namespace FileHelpers.Dynamic
         /// <param name="stream">Stream to be written.</param>
         public void SaveToXml(Stream stream)
         {
-            using (TextWriter writer = new StreamWriter(stream))
-                SaveToXml(writer);
+            using TextWriter writer = new StreamWriter(stream);
+            SaveToXml(writer);
         }
 
         /// <summary>
@@ -892,7 +881,7 @@ namespace FileHelpers.Dynamic
         /// <param name="writer">The TextWriter for the output Stream.</param>
         public void SaveToXml(TextWriter writer)
         {
-            var xml = new XmlHelper();
+            XmlHelper xml = new();
 
             xml.BeginWriteStream(writer);
 
@@ -954,7 +943,7 @@ namespace FileHelpers.Dynamic
         internal abstract void ReadField(XmlNode node);
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        private readonly RecordConditionInfo mRecordConditionInfo = new RecordConditionInfo();
+        private readonly RecordConditionInfo mRecordConditionInfo = new();
 
         /// <summary>Allow to tell the engine what records must be included or excluded while reading.</summary>
         public RecordConditionInfo RecordCondition
@@ -963,7 +952,7 @@ namespace FileHelpers.Dynamic
         }
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        private readonly IgnoreCommentInfo mIgnoreCommentInfo = new IgnoreCommentInfo();
+        private readonly IgnoreCommentInfo mIgnoreCommentInfo = new();
 
         /// <summary>Indicates that the engine must ignore the lines with this comment marker.</summary>
         public IgnoreCommentInfo IgnoreCommentedLines
@@ -1041,20 +1030,20 @@ namespace FileHelpers.Dynamic
         {
             if (type.IsGenericType)
             {
-                var sb = new StringBuilder();
-                sb.Append(type.FullName.Substring(0, type.FullName.IndexOf("`", StringComparison.Ordinal)));
-                sb.Append("<");
+                StringBuilder sb = new();
+                sb.Append(type.FullName.AsSpan(0, type.FullName.IndexOf('`')));
+                sb.Append('<');
 
                 Type[] args = type.GetGenericArguments();
 
                 for (int i = 0; i < args.Length; i++)
                 {
                     if (i > 0)
-                        sb.Append(",");
+                        sb.Append(',');
 
                     sb.Append(TypeToString(args[i]));
                 }
-                sb.Append(">");
+                sb.Append('>');
 
                 return sb.ToString();
             }

@@ -68,7 +68,7 @@ namespace FileHelpers.Dynamic
         /// <returns>The just created field.</returns>
         public FixedFieldBuilder AddField(string fieldName, int length, string fieldType)
         {
-            var fb = new FixedFieldBuilder(fieldName, length, fieldType);
+            FixedFieldBuilder fb = new(fieldName, length, fieldType);
             AddFieldInternal(fb);
             return fb;
         }
@@ -184,7 +184,7 @@ namespace FileHelpers.Dynamic
             // Note: for some reason, ReSharper complains about the use of the 2-argument form
             // of Enum.Parse() used here (and elsewhere).  ReSharper marks it as a fatal error,
             // despite the fact that the code compiles just fine, with no warnings.
-            var mode =
+            FixedMode mode =
                 (FixedMode)
                     Enum.Parse(typeof (FixedMode),
                         document.SelectNodes("/FixedLengthClass")[0].Attributes["FixedMode"].Value);

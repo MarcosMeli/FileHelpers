@@ -100,8 +100,7 @@ namespace FileHelpers
 
             BlockFileSizeInBytes = blockFileSizeInBytes;
 
-            if (encoding == null)
-                encoding = DefaultEncoding;
+            encoding ??= DefaultEncoding;
 
             Encoding = encoding;
             RunGcCollectForEachPart = true;
@@ -144,15 +143,15 @@ namespace FileHelpers
         public void Sort(string sourceFile, string destinationFile)
         {
             if (AutoSetBlockSize) BlockFileSizeInBytes = BlockSizeFromFileSize(sourceFile);
-            var parts = new List<string>();
-            var engine = SplitAndSortParts(sourceFile, parts);
-            var queues = CreateQueues(parts);
+            List<string> parts = [];
+            FileHelperAsyncEngine<T> engine = SplitAndSortParts(sourceFile, parts);
+            SortQueue<T>[] queues = CreateQueues(parts);
             MergeTheChunks(queues, destinationFile, engine.HeaderText, engine.FooterText);
         }
 
         private SortQueue<T>[] CreateQueues(List<string> parts)
         {
-            var res = new SortQueue<T>[parts.Count];
+            SortQueue<T>[] res = new SortQueue<T>[parts.Count];
             for (int i = 0; i < parts.Count; i++)
                 res[i] = new SortQueue<T>(Encoding, parts[i], DeleteTempFiles);
             return res;
@@ -162,17 +161,17 @@ namespace FileHelpers
         {
             int partNumber = 1;
 
-            var lines = new List<T>();
+            List<T> lines = [];
 
             try {
                 long writtenBytes = 0;
                 long lastWrittenBytes = 0;
-                var readEngine = new FileHelperAsyncEngine<T>(Encoding);
+                FileHelperAsyncEngine<T> readEngine = new(Encoding);
 
                 readEngine.Progress += (sender, e) => writtenBytes = e.CurrentBytes;
 
                 using (readEngine.BeginReadFile(file, EngineBase.DefaultReadBufferSize*2)) {
-                    foreach (var item in readEngine) {
+                    foreach (T item in readEngine) {
                         lines.Add(item);
 
                         if ((writtenBytes - lastWrittenBytes) > BlockFileSizeInBytes) {
@@ -193,7 +192,7 @@ namespace FileHelpers
 
         private void WritePart(string file, List<T> lines, int partNumber, List<string> res)
         {
-            var splitName = GetSplitName(file, partNumber);
+            string splitName = GetSplitName(file, partNumber);
             res.Add(splitName);
 
             if (mSorter != null)
@@ -201,7 +200,7 @@ namespace FileHelpers
             else
                 lines.Sort();
 
-            var writeEngine = new FileHelperEngine<T>(Encoding) {
+            FileHelperEngine<T> writeEngine = new(Encoding) {
                 Options = {
                     IgnoreFirstLines = 0,
                     IgnoreLastLines = 0
@@ -224,10 +223,10 @@ namespace FileHelpers
 
             int blockSize = DefaultBlockSize;
 
-            var fi = new FileInfo(sourceFile);
-            var fileSize = fi.Length;
+            FileInfo fi = new(sourceFile);
+            long fileSize = fi.Length;
 
-            var initialBlockSize = (int)(fileSize / AutoBlockSizeRatio);
+            int initialBlockSize = (int)(fileSize / AutoBlockSizeRatio);
             if (initialBlockSize >= MinBlockSize && initialBlockSize <= MaxBufferSize)
                 blockSize = initialBlockSize;
             else if (initialBlockSize < MinBlockSize)
@@ -258,7 +257,7 @@ namespace FileHelpers
         /// <returns>revised filename to write</returns>
         protected string GetSplitName(string file, int splitNum)
         {
-            var dir = TempDirectory;
+            string dir = TempDirectory;
             if (string.IsNullOrEmpty(dir))
                 dir = Path.GetDirectoryName(file);
 
@@ -277,36 +276,39 @@ namespace FileHelpers
         {
             try {
                 // Merge!
-                using (var sw = new FileHelperAsyncEngine<T>(Encoding)) {
-                    sw.HeaderText = headerText;
-                    sw.FooterText = footerText;
-                    sw.BeginWriteFile(destinationFile, EngineBase.DefaultWriteBufferSize*4);
-                    while (true) {
-                        // Find the chunk with the lowest value
-                        int lowestIndex = -1;
-                        T lowestValue = null;
+                using FileHelperAsyncEngine<T> sw = new(Encoding);
+                sw.HeaderText = headerText;
+                sw.FooterText = footerText;
+                sw.BeginWriteFile(destinationFile, EngineBase.DefaultWriteBufferSize * 4);
+                while (true)
+                {
+                    // Find the chunk with the lowest value
+                    int lowestIndex = -1;
+                    T lowestValue = null;
 
-                        for (int j = 0; j < queues.Length; j++) {
-                            var current = queues[j].Current;
+                    for (int j = 0; j < queues.Length; j++)
+                    {
+                        T current = queues[j].Current;
 
-                            if (current != null) {
-                                if (lowestIndex < 0 ||
-                                    current.CompareTo(lowestValue) < 0) {
-                                    lowestIndex = j;
-                                    lowestValue = current;
-                                }
+                        if (current != null)
+                        {
+                            if (lowestIndex < 0 ||
+                                current.CompareTo(lowestValue) < 0)
+                            {
+                                lowestIndex = j;
+                                lowestValue = current;
                             }
                         }
-
-                        // Was nothing found in any queue? We must be done then.
-                        if (lowestIndex == -1)
-                            break;
-
-                        sw.WriteNext(lowestValue);
-
-                        // Remove from queue
-                        queues[lowestIndex].MoveNext();
                     }
+
+                    // Was nothing found in any queue? We must be done then.
+                    if (lowestIndex == -1)
+                        break;
+
+                    sw.WriteNext(lowestValue);
+
+                    // Remove from queue
+                    queues[lowestIndex].MoveNext();
                 }
             }
             finally {

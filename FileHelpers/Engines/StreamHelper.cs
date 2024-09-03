@@ -47,10 +47,10 @@ namespace FileHelpers.Engines
                     }
                     if (offset >= 0) // read something else other than line ends...
                     {
-                        var newLine = Environment.NewLine;
-                        var newline = new byte[newLine.Length];
+                        string newLine = Environment.NewLine;
+                        byte[] newline = new byte[newLine.Length];
                         int count = 0;
-                        foreach (var ch in newLine) {
+                        foreach (char ch in newLine) {
                             newline[count] = Convert.ToByte(ch);
                             count++;
                         }

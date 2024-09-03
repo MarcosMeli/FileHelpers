@@ -117,7 +117,7 @@ namespace FileHelpers.Dynamic
         /// <returns>Converter attribute in appropriate language</returns>
         internal string GetConverterCode(NetLanguage lang)
         {
-            var sb = new StringBuilder();
+            StringBuilder sb = new();
 
             if (mKind != ConverterKind.None)
                 sb.Append("FieldConverter(ConverterKind." + mKind.ToString());
@@ -141,7 +141,7 @@ namespace FileHelpers.Dynamic
                 }
             }
 
-            sb.Append(")");
+            sb.Append(')');
 
             return sb.ToString();
         }

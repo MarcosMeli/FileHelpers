@@ -131,7 +131,7 @@ namespace FileHelpers
         {
             get
             {
-                var sb = new StringBuilder(100);
+                StringBuilder sb = new(100);
 
                 for (int i = 0; i < mRemainingLines + 1; i++)
                     sb.Append(mFowardStrings[(mForwardIndex + i)%(mFowardLines + 1)] + Environment.NewLine);
@@ -149,8 +149,7 @@ namespace FileHelpers
         /// </summary>
         public void Close()
         {
-            if (mReader != null)
-                mReader.Close();
+            mReader?.Close();
         }
 
         #endregion

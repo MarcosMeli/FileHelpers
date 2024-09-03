@@ -51,7 +51,7 @@ namespace FileHelpers.Streams
                 throw new ArgumentException("Empty path", nameof(path));
             if (bufferSize <= 0)
                 throw new ArgumentOutOfRangeException(nameof(bufferSize), "bufferSize must be positive");
-            var stream = new FileStream(path,
+            FileStream stream = new(path,
                 FileMode.Open,
                 FileAccess.Read,
                 FileShare.ReadWrite,
@@ -332,8 +332,7 @@ namespace FileHelpers.Streams
                     currentCharPos++;
                 } while (currentCharPos < mCharLen);
                 currentCharPos = mCharLen - mCharPos;
-                if (builder == null)
-                    builder = new StringBuilder(currentCharPos + 80);
+                builder ??= new StringBuilder(currentCharPos + 80);
                 builder.Append(mCharBuffer, mCharPos, currentCharPos);
             } while (ReadBuffer() > 0);
             return builder.ToString();

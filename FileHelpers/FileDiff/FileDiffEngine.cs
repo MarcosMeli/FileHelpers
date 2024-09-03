@@ -29,12 +29,12 @@ namespace FileHelpers
         {
             FileHelperEngine<T> engine = CreateEngineAndClearErrors();
 
-            var olds = engine.ReadFile(sourceFile);
+            T[] olds = engine.ReadFile(sourceFile);
             ErrorManager.AddErrors(engine.ErrorManager);
-            var currents = engine.ReadFile(newFile);
+            T[] currents = engine.ReadFile(newFile);
             ErrorManager.AddErrors(engine.ErrorManager);
 
-            var news = new List<T>();
+            List<T> news = [];
             ApplyDiffOnlyIn1(currents, olds, news);
 
             return news.ToArray();
@@ -54,7 +54,7 @@ namespace FileHelpers
             T[] currents = engine.ReadFile(newFile);
             ErrorManager.AddErrors(engine.ErrorManager);
 
-            var news = new List<T>();
+            List<T> news = [];
 
             ApplyDiffOnlyIn1(olds, currents, news);
 
@@ -63,7 +63,8 @@ namespace FileHelpers
 
         private FileHelperEngine<T> CreateEngineAndClearErrors()
         {
-            var engine = new FileHelperEngine<T> {
+            FileHelperEngine<T> engine = new()
+            {
                 Encoding = Encoding
             };
 
@@ -88,7 +89,7 @@ namespace FileHelpers
             T[] currents = engine.ReadFile(file2);
             ErrorManager.AddErrors(engine.ErrorManager);
 
-            var news = new List<T>();
+            List<T> news = [];
 
             ApplyDiffInBoth(currents, olds, news);
 
@@ -156,7 +157,7 @@ namespace FileHelpers
             T[] currents = engine.ReadFile(file2);
             ErrorManager.AddErrors(engine.ErrorManager);
 
-            var news = new List<T>();
+            List<T> news = [];
 
             ApplyDiffOnlyIn1(currents, olds, news);
 

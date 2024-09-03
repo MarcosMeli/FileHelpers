@@ -64,7 +64,7 @@ namespace FileHelpers.Dynamic
         /// <returns>The just created field.</returns>
         public virtual DelimitedFieldBuilder AddField(string fieldName, string fieldType)
         {
-            var fb = new DelimitedFieldBuilder(fieldName, fieldType);
+            DelimitedFieldBuilder fb = new(fieldName, fieldType);
             AddFieldInternal(fb);
             return fb;
         }

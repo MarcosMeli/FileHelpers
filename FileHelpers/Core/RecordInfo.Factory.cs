@@ -9,7 +9,7 @@ namespace FileHelpers
     {
         private static class RecordInfoFactory
         {
-            private static readonly Dictionary<Type, RecordInfo> mRecordInfoCache = new Dictionary<Type, RecordInfo>();
+            private static readonly Dictionary<Type, RecordInfo> mRecordInfoCache = [];
 
             /// <summary>
             /// Return the record information for the type
@@ -40,7 +40,7 @@ namespace FileHelpers
 
         public void RemoveField(string fieldname)
         {
-            var index = Fields.ToList().IndexOf(Fields.Single(f => f.FieldFriendlyName == fieldname));
+            int index = Fields.ToList().IndexOf(Fields.Single(f => f.FieldFriendlyName == fieldname));
             Fields[index] = null;
             Fields = Array.FindAll(Fields, x => x != null);
 

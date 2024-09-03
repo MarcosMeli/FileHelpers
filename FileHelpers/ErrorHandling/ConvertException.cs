@@ -92,7 +92,7 @@ namespace FileHelpers
             int columnNumber,
             string extraInfo)
         {
-            var res = string.Empty;
+            string res = string.Empty;
             if (lineNumber >= 0)
                 res += "Line: " + lineNumber.ToString() + ". ";
 

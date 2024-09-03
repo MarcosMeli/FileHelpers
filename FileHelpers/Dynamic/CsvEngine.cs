@@ -48,7 +48,7 @@ namespace FileHelpers
         /// <returns>The contents of the file as a DataTable</returns>
         public static DataTable CsvToDataTable(string filename, string classname, char delimiter, bool hasHeader)
         {
-            var options = new CsvOptions(classname, delimiter, filename);
+            CsvOptions options = new(classname, delimiter, filename);
             if (hasHeader == false)
                 options.HeaderLines = 0;
             return CsvToDataTable(filename, options);
@@ -69,7 +69,7 @@ namespace FileHelpers
             bool hasHeader,
             bool ignoreEmptyLines)
         {
-            var options = new CsvOptions(classname, delimiter, filename);
+            CsvOptions options = new(classname, delimiter, filename);
             if (hasHeader == false)
                 options.HeaderLines = 0;
             options.IgnoreEmptyLines = ignoreEmptyLines;
@@ -85,7 +85,7 @@ namespace FileHelpers
         /// <returns>The contents of the file as a DataTable</returns>
         public static DataTable CsvToDataTable(string filename, CsvOptions options)
         {
-            var engine = new CsvEngine(options);
+            CsvEngine engine = new(options);
 #pragma warning disable 618
             return engine.ReadFileAsDT(filename);
 #pragma warning restore 618
@@ -123,24 +123,23 @@ namespace FileHelpers
         /// <param name="options">The options used to write the file</param>
         public static void DataTableToCsv(DataTable dt, string filename, CsvOptions options)
         {
-            using (var fs = new StreamWriter(filename, false, options.Encoding, DefaultWriteBufferSize)) {
-                // output header 
-                if (options.IncludeHeaderNames)
+            using StreamWriter fs = new(filename, false, options.Encoding, DefaultWriteBufferSize);
+            // output header 
+            if (options.IncludeHeaderNames)
+            {
+                List<object> columnNames = [];
+                foreach (DataColumn dataColumn in dt.Columns)
                 {
-                    var columnNames = new List<object>();
-                    foreach (DataColumn dataColumn in dt.Columns)
-                    {
-                        columnNames.Add(dataColumn.ColumnName);
-                    }
-                    Append(fs, options, columnNames);
+                    columnNames.Add(dataColumn.ColumnName);
                 }
-                foreach (DataRow dr in dt.Rows)
-                {
-                    object[] fields = dr.ItemArray;
-                    Append(fs, options, fields);
-                }
-                fs.Close();
+                Append(fs, options, columnNames);
             }
+            foreach (DataRow dr in dt.Rows)
+            {
+                object[] fields = dr.ItemArray;
+                Append(fs, options, fields);
+            }
+            fs.Close();
         }
 
         #endregion
@@ -179,7 +178,7 @@ namespace FileHelpers
 
         private static Type GetMappingClass(CsvOptions options)
         {
-            var cb = new CsvClassBuilder(options);
+            CsvClassBuilder cb = new(options);
             return cb.CreateRecordClass();
         }
 

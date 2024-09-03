@@ -134,8 +134,7 @@ namespace FileHelpers.DataLink
 
         private void InitConnection()
         {
-            if (mConn == null)
-                mConn = CreateConnection();
+            mConn ??= CreateConnection();
         }
 
         #endregion
@@ -165,7 +164,7 @@ namespace FileHelpers.DataLink
         {
             InitConnection();
 
-            ArrayList res = new ArrayList();
+            ArrayList res = [];
 
             try
             {
@@ -412,28 +411,16 @@ namespace FileHelpers.DataLink
             if (mTransactionMode == TransactionMode.NoTransaction)
                 return null;
 
-            switch (mTransactionMode)
+            return mTransactionMode switch
             {
-                case TransactionMode.UseDefault:
-                    return conn.BeginTransaction();
-
-                case TransactionMode.UseChaosLevel:
-                    return conn.BeginTransaction(IsolationLevel.Chaos);
-
-                case TransactionMode.UseReadCommitted:
-                    return conn.BeginTransaction(IsolationLevel.ReadCommitted);
-
-                case TransactionMode.UseReadUnCommitted:
-                    return conn.BeginTransaction(IsolationLevel.ReadUncommitted);
-
-                case TransactionMode.UseRepeatableRead:
-                    return conn.BeginTransaction(IsolationLevel.RepeatableRead);
-
-                case TransactionMode.UseSerializable:
-                    return conn.BeginTransaction(IsolationLevel.Serializable);
-            }
-
-            return null;
+                TransactionMode.UseDefault => conn.BeginTransaction(),
+                TransactionMode.UseChaosLevel => conn.BeginTransaction(IsolationLevel.Chaos),
+                TransactionMode.UseReadCommitted => conn.BeginTransaction(IsolationLevel.ReadCommitted),
+                TransactionMode.UseReadUnCommitted => conn.BeginTransaction(IsolationLevel.ReadUncommitted),
+                TransactionMode.UseRepeatableRead => conn.BeginTransaction(IsolationLevel.RepeatableRead),
+                TransactionMode.UseSerializable => conn.BeginTransaction(IsolationLevel.Serializable),
+                _ => null,
+            };
         }
 
         private void CommitTransaction(IDbTransaction trans)

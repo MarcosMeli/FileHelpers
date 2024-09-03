@@ -133,12 +133,7 @@ namespace FileHelpers
         /// </summary>
         private void InitRecordFields()
         {
-            var recordAttribute = Attributes.GetFirstInherited<TypedRecordAttribute>(RecordType);
-
-            if (recordAttribute == null) {
-                throw new BadUsageException($"The record class {RecordType.Name} must be marked with the [DelimitedRecord] or [FixedLengthRecord] Attribute");
-            }
-
+            TypedRecordAttribute recordAttribute = Attributes.GetFirstInherited<TypedRecordAttribute>(RecordType) ?? throw new BadUsageException($"The record class {RecordType.Name} must be marked with the [DelimitedRecord] or [FixedLengthRecord] Attribute");
             if (ReflectionHelper.GetDefaultConstructor(RecordType) == null) {
                 throw new BadUsageException($"The record class {RecordType.Name} needs a constructor with no args (public or private)");
             }
@@ -190,7 +185,7 @@ namespace FileHelpers
 
             // Create fields
             // Search for cached fields
-            var fields = new List<FieldInfo>(ReflectionHelper.RecursiveGetFields(RecordType));
+            List<FieldInfo> fields = new(ReflectionHelper.RecursiveGetFields(RecordType));
 
             Fields = CreateCoreFields(fields, recordAttribute);
 
@@ -219,13 +214,13 @@ namespace FileHelpers
         /// <returns>List of fields we are extracting</returns>
         private static FieldBase[] CreateCoreFields(IList<FieldInfo> fields, TypedRecordAttribute recordAttribute)
         {
-            var resFields = new List<FieldBase>();
+            List<FieldBase> resFields = [];
 
             // count of Properties
-            var automaticFields = 0;
+            int automaticFields = 0;
 
             // count of normal fields
-            var genericFields = 0;
+            int genericFields = 0;
             for (int i = 0; i < fields.Count; i++) {
                 FieldBase currentField = FieldBase.CreateField(fields[i], recordAttribute);
                 if (currentField == null)
@@ -260,7 +255,7 @@ namespace FileHelpers
         private static int SumOrder(List<FieldBase> fields)
         {
             int res = 0;
-            foreach (var field in fields)
+            foreach (FieldBase field in fields)
             {
                 res += field.FieldOrder ?? 0;
             }
@@ -276,7 +271,7 @@ namespace FileHelpers
         private static void CheckForOptionalAndArrayProblems(List<FieldBase> resFields)
         {
             for (int i = 0; i < resFields.Count; i++) {
-                var currentField = resFields[i];
+                FieldBase currentField = resFields[i];
 
                 // Dont check the first field
                 if (i < 1)
@@ -326,14 +321,14 @@ namespace FileHelpers
         {
             if (currentField.FieldOrder.HasValue) {
                 // If one field has order number set, all others must also have an order number
-                var fieldWithoutOrder = resFields.Find(x => x.FieldOrder.HasValue == false);
+                FieldBase fieldWithoutOrder = resFields.Find(x => x.FieldOrder.HasValue == false);
                 if (fieldWithoutOrder != null)
                 {
                     throw new BadUsageException($"The field: {fieldWithoutOrder.FieldInfo.Name} must be marked with FieldOrder because if you use this attribute in one field you must also use it on all of them.");
                 }
 
                 // No other field should have the same order number
-                var fieldWithSameOrder =
+                FieldBase fieldWithSameOrder =
                     resFields.Find(x => x != currentField && x.FieldOrder == currentField.FieldOrder);
 
                 if (fieldWithSameOrder != null)
@@ -343,10 +338,10 @@ namespace FileHelpers
             }
             else {
                 // No other field should have order number set
-                var fieldWithOrder = resFields.Find(x => x.FieldOrder.HasValue);
+                FieldBase fieldWithOrder = resFields.Find(x => x.FieldOrder.HasValue);
                 if (fieldWithOrder != null)
                 {
-                    var autoPropertyName = FieldBase.AutoPropertyName(currentField.FieldInfo);
+                    string autoPropertyName = FieldBase.AutoPropertyName(currentField.FieldInfo);
 
                     if (string.IsNullOrEmpty(autoPropertyName))
                         throw new BadUsageException($"The field: {currentField.FieldInfo.Name} must be marked with FieldOrder because if you use this attribute in one field you must also use it on all of them.");
@@ -399,7 +394,7 @@ namespace FileHelpers
         /// <returns>Field information</returns>
         public FieldInfo GetFieldInfo(string name)
         {
-            foreach (var field in Fields) {
+            foreach (FieldBase field in Fields) {
                 if (field.FieldInfo.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
                     return field.FieldInfo;
             }
@@ -425,7 +420,7 @@ namespace FileHelpers
         /// <returns>Deep copy of the RecordInfo class</returns>
         private IRecordInfo Clone()
         {
-            var res = new RecordInfo
+            RecordInfo res = new()
             {
                 CommentAnyPlace = CommentAnyPlace,
                 CommentMarker = CommentMarker,

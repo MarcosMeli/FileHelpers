@@ -83,15 +83,13 @@ namespace FileHelpers
         /// <param name="maxRecords">The max number of records to read. Int32.MaxValue or -1 to read all records.</param>
         public T[] ReadFile(string fileName, int maxRecords)
         {
-            using (var fs = new InternalStreamReader(fileName, mEncoding, true, DefaultReadBufferSize))
-            {
-                T[] tempRes;
+            using InternalStreamReader fs = new(fileName, mEncoding, true, DefaultReadBufferSize);
+            T[] tempRes;
 
-                tempRes = ReadStream(fs, maxRecords);
-                fs.Close();
+            tempRes = ReadStream(fs, maxRecords);
+            fs.Close();
 
-                return tempRes;
-            }
+            return tempRes;
         }
 
         /// <include file='FileHelperEngine.docs.xml' path='doc/ReadFile/*'/>
@@ -104,12 +102,10 @@ namespace FileHelpers
         /// <param name="maxRecords">The max number of records to read. Int32.MaxValue or -1 to read all records.</param>
         public List<T> ReadFileAsList(string fileName, int maxRecords)
         {
-            using (var fs = new InternalStreamReader(fileName, mEncoding, true, DefaultReadBufferSize))
-            {
-                var res = ReadStreamAsList(fs, maxRecords);
-                fs.Close();
-                return res;
-            }
+            using InternalStreamReader fs = new(fileName, mEncoding, true, DefaultReadBufferSize);
+            List<T> res = ReadStreamAsList(fs, maxRecords);
+            fs.Close();
+            return res;
         }
 
         #endregion
@@ -128,7 +124,7 @@ namespace FileHelpers
         [EditorBrowsable(EditorBrowsableState.Advanced)]
         public T[] ReadStream(TextReader reader, int maxRecords)
         {
-            var result = ReadStreamAsList(reader, maxRecords, null);
+            IList result = ReadStreamAsList(reader, maxRecords, null);
 
             if (mObjectEngine)
                 return (T[])((ArrayList)result).ToArray(RecordInfo.RecordType);
@@ -146,11 +142,11 @@ namespace FileHelpers
         [EditorBrowsable(EditorBrowsableState.Advanced)]
         public List<T> ReadStreamAsList(TextReader reader, int maxRecords)
         {
-            var result = ReadStreamAsList(reader, maxRecords, null);
+            IList result = ReadStreamAsList(reader, maxRecords, null);
 
             if (mObjectEngine)
             {
-                var res = new List<T>(result.Count);
+                List<T> res = new(result.Count);
                 for (int i = 0; i < result.Count; i++)
                     res.Add((T)result[i]);
                 return res;
@@ -164,7 +160,7 @@ namespace FileHelpers
 
             if (reader == null)
                 throw new ArgumentNullException(nameof(reader), "The reader of the Stream can´t be null");
-            var recordReader = new NewLineDelimitedRecordReader(reader);
+            NewLineDelimitedRecordReader recordReader = new(reader);
 
             ResetFields();
             HeaderText = string.Empty;
@@ -179,8 +175,8 @@ namespace FileHelpers
 
             int currentRecord = 0;
 
-            var streamInfo = new StreamInfoProvider(reader);
-            using (var freader = new ForwardReader(recordReader, RecordInfo.IgnoreLast))
+            StreamInfoProvider streamInfo = new(reader);
+            using (ForwardReader freader = new(recordReader, RecordInfo.IgnoreLast))
             {
                 freader.DiscardForward = true;
 
@@ -207,12 +203,12 @@ namespace FileHelpers
                 if (maxRecords < 0)
                     maxRecords = int.MaxValue;
 
-                var line = new LineInfo(currentLine)
+                LineInfo line = new(currentLine)
                 {
                     mReader = freader
                 };
 
-                var values = new object[RecordInfo.FieldCount];
+                object[] values = new object[RecordInfo.FieldCount];
 
                 while (currentLine != null &&
                        currentRecord < maxRecords)
@@ -227,9 +223,9 @@ namespace FileHelpers
 
                         line.ReLoad(currentLine);
 
-                        var skip = false;
+                        bool skip = false;
 
-                        var record = (T)RecordInfo.Operations.CreateRecordHandler();
+                        T record = (T)RecordInfo.Operations.CreateRecordHandler();
 
                         if (MustNotifyProgress) // Avoid object creation
                         {
@@ -277,7 +273,7 @@ namespace FileHelpers
                             case ErrorMode.IgnoreAndContinue:
                                 break;
                             case ErrorMode.SaveAndContinue:
-                                var err = new ErrorInfo
+                                ErrorInfo err = new()
                                 {
                                     mLineNumber = freader.LineNumber,
                                     mExceptionInfo = ex,
@@ -320,15 +316,12 @@ namespace FileHelpers
         /// <param name="maxRecords">The max number of records to read. Int32.MaxValue or -1 to read all records.</param>
         public T[] ReadString(string source, int maxRecords)
         {
-            if (source == null)
-                source = string.Empty;
+            source ??= string.Empty;
 
-            using (var reader = new InternalStringReader(source))
-            {
-                var res = ReadStream(reader, maxRecords);
-                reader.Close();
-                return res;
-            }
+            using InternalStringReader reader = new(source);
+            T[] res = ReadStream(reader, maxRecords);
+            reader.Close();
+            return res;
         }
 
         /// <include file='FileHelperEngine.docs.xml' path='doc/ReadString/*'/>
@@ -341,15 +334,12 @@ namespace FileHelpers
         /// <param name="maxRecords">The max number of records to read. Int32.MaxValue or -1 to read all records.</param>
         public List<T> ReadStringAsList(string source, int maxRecords)
         {
-            if (source == null)
-                source = string.Empty;
+            source ??= string.Empty;
 
-            using (var reader = new InternalStringReader(source))
-            {
-                var res = ReadStreamAsList(reader, maxRecords);
-                reader.Close();
-                return res;
-            }
+            using InternalStringReader reader = new(source);
+            List<T> res = ReadStreamAsList(reader, maxRecords);
+            reader.Close();
+            return res;
         }
 
         #endregion
@@ -365,11 +355,9 @@ namespace FileHelpers
         /// <include file='FileHelperEngine.docs.xml' path='doc/WriteFile2/*'/>
         public void WriteFile(string fileName, IEnumerable<T> records, int maxRecords)
         {
-            using (var fs = new StreamWriter(fileName, false, mEncoding, DefaultWriteBufferSize))
-            {
-                WriteStream(fs, records, maxRecords);
-                fs.Close();
-            }
+            using StreamWriter fs = new(fileName, false, mEncoding, DefaultWriteBufferSize);
+            WriteStream(fs, records, maxRecords);
+            fs.Close();
         }
 
         #endregion
@@ -413,7 +401,7 @@ namespace FileHelpers
 
             int recIndex = 0;
 
-            foreach (var rec in records)
+            foreach (T rec in records)
             {
                 if (recIndex == maxRecords)
                     break;
@@ -440,13 +428,11 @@ namespace FileHelpers
         /// <include file='FileHelperEngine.docs.xml' path='doc/WriteString2/*'/>
         public string WriteString(IEnumerable<T> records, int maxRecords)
         {
-            var sb = new StringBuilder();
-            using (var writer = new StringWriter(sb))
-            {
-                WriteStream(writer, records, maxRecords);
-                string res = writer.ToString();
-                return res;
-            }
+            StringBuilder sb = new();
+            using StringWriter writer = new(sb);
+            WriteStream(writer, records, maxRecords);
+            string res = writer.ToString();
+            return res;
         }
 
         #endregion
@@ -462,19 +448,16 @@ namespace FileHelpers
         /// <include file='FileHelperEngine.docs.xml' path='doc/AppendToFile2/*'/>
         public void AppendToFile(string fileName, IEnumerable<T> records)
         {
-            using (
-                TextWriter writer = StreamHelper.CreateFileAppender(fileName,
+            using TextWriter writer = StreamHelper.CreateFileAppender(fileName,
                     mEncoding,
                     true,
                     false,
-                    DefaultWriteBufferSize))
-            {
-                HeaderText = string.Empty;
-                mFooterText = string.Empty;
+                    DefaultWriteBufferSize);
+            HeaderText = string.Empty;
+            mFooterText = string.Empty;
 
-                WriteStream(writer, records);
-                writer.Close();
-            }
+            WriteStream(writer, records);
+            writer.Close();
         }
 
         #endregion
@@ -499,13 +482,11 @@ namespace FileHelpers
         /// <returns>The DataTable with the read records.</returns>
         public DataTable ReadFileAsDT(string fileName, int maxRecords)
         {
-            using (var fs = new InternalStreamReader(fileName, mEncoding, true, DefaultReadBufferSize))
-            {
-                DataTable res = ReadStreamAsDT(fs, maxRecords);
-                fs.Close();
+            using InternalStreamReader fs = new(fileName, mEncoding, true, DefaultReadBufferSize);
+            DataTable res = ReadStreamAsDT(fs, maxRecords);
+            fs.Close();
 
-                return res;
-            }
+            return res;
         }
 
         /// <summary>
@@ -526,15 +507,12 @@ namespace FileHelpers
         /// <returns>The DataTable with the read records.</returns>
         public DataTable ReadStringAsDT(string source, int maxRecords)
         {
-            if (source == null)
-                source = string.Empty;
+            source ??= string.Empty;
 
-            using (var reader = new InternalStringReader(source))
-            {
-                DataTable res = ReadStreamAsDT(reader, maxRecords);
-                reader.Close();
-                return res;
-            }
+            using InternalStringReader reader = new(source);
+            DataTable res = ReadStreamAsDT(reader, maxRecords);
+            reader.Close();
+            return res;
         }
 
         /// <summary>

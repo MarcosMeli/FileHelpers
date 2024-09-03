@@ -54,7 +54,7 @@ namespace FileHelpers.MasterDetail
         }
 
         /// <summary>The canonical empty MasterDetail object.</summary>
-        private static readonly MasterDetails<M, D> mEmpty = new MasterDetails<M, D>(null, new D[] {});
+        private static readonly MasterDetails<M, D> mEmpty = new(null, new D[] {});
 
         /// <summary>Returns a canonical empty MasterDetail object.</summary>
         public static MasterDetails<M, D> Empty

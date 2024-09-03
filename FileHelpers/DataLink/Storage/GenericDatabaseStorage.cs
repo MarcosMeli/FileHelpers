@@ -52,7 +52,7 @@ namespace FileHelpers.DataLink
                 //throw new FileHelpersException( "The connection cannot open because connection string is null or empty." );
                 throw new Exception("The connection cannot open because connection string is null or empty.");
 
-            ConnectionClass connection = new ConnectionClass();
+            ConnectionClass connection = new();
             connection.ConnectionString = ConnectionString;
 
             return connection;

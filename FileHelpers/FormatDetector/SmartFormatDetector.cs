@@ -101,14 +101,14 @@ namespace FileHelpers.Detection
         /// <returns>The possible <see cref="RecordFormatInfo"/> of the file.</returns>
         public RecordFormatInfo[] DetectFileFormat(IEnumerable<string> files)
         {
-            var readers = new List<TextReader>();
-            foreach (var file in files)
+            List<TextReader> readers = [];
+            foreach (string file in files)
             {
                 readers.Add(new StreamReader(file, Encoding));
             }
-            var res = DetectFileFormat(readers);
+            RecordFormatInfo[] res = DetectFileFormat(readers);
 
-            foreach (var reader in readers)
+            foreach (TextReader reader in readers)
             {
                 reader.Close();
             }
@@ -124,7 +124,7 @@ namespace FileHelpers.Detection
         /// <returns>The possible <see cref="RecordFormatInfo"/> of the file.</returns>
         public RecordFormatInfo[] DetectFileFormat(IEnumerable<TextReader> files)
         {
-            var res = new List<RecordFormatInfo>();
+            List<RecordFormatInfo> res = [];
             string[][] sampleData = GetSampleLines(files, MaxSampleLines);
 
             switch (mFormatHint) {
@@ -150,7 +150,7 @@ namespace FileHelpers.Detection
                     throw new InvalidOperationException("Unsuported FormatHint value.");
             }
 
-            foreach (var option in res) {
+            foreach (RecordFormatInfo option in res) {
                 DetectOptionals(option, sampleData);
                 DetectTypes(option, sampleData);
                 DetectQuoted(option, sampleData);
@@ -194,7 +194,7 @@ namespace FileHelpers.Detection
         // UNKNOWN
         private void CreateMixedOptions(string[][] data, List<RecordFormatInfo> res)
         {
-            var stats = Indicators.CalculateAsFixedSize (data);
+            Indicators stats = Indicators.CalculateAsFixedSize (data);
 
             if (stats.Deviation / stats.Avg <= FixedLengthDeviationTolerance * Math.Min (1, NumberOfLines (data) / MinSampleData))
                 CreateFixedLengthOptions(data, res);
@@ -209,12 +209,12 @@ namespace FileHelpers.Detection
         // FIXED LENGTH
         private void CreateFixedLengthOptions(string[][] data, List<RecordFormatInfo> res)
         {
-            var format = new RecordFormatInfo();
-            var stats = Indicators.CalculateAsFixedSize (data);
+            RecordFormatInfo format = new();
+            Indicators stats = Indicators.CalculateAsFixedSize (data);
 
             format.mConfidence = (int)(Math.Max (0, 1 - stats.Deviation / stats.Avg) * 100);
 
-            var builder = new FixedLengthClassBuilder("AutoDetectedClass");
+            FixedLengthClassBuilder builder = new("AutoDetectedClass");
             CreateFixedLengthFields(data, builder);
 
             format.mClassBuilder = builder;
@@ -242,7 +242,7 @@ namespace FileHelpers.Detection
         {
             List<FixedColumnInfo> res = null;
 
-            foreach (var dataFile in data) {
+            foreach (string[] dataFile in data) {
                 List<FixedColumnInfo> candidates = CreateFixedLengthCandidates(dataFile);
                 res = JoinFixedColCandidates(res, candidates);
             }
@@ -257,8 +257,8 @@ namespace FileHelpers.Detection
         {
             List<FixedColumnInfo> res = null;
 
-            foreach (var line in lines) {
-                var candidates = new List<FixedColumnInfo>();
+            foreach (string line in lines) {
+                List<FixedColumnInfo> candidates = [];
                 int blanks = 0;
 
                 FixedColumnInfo col = null;
@@ -322,15 +322,15 @@ namespace FileHelpers.Detection
 
 		bool HeadersInData (DelimiterInfo info, string[] headerValues, string[] rows)
 		{
-			var duplicate = 0;
-			var first = true;
-			foreach (var row in rows) {
+            int duplicate = 0;
+            bool first = true;
+			foreach (string row in rows) {
 				if (first) {
 					first = false;
 					continue;
 
 				}
-				var values = row.Split (new char[]{ info.Delimiter });
+                string[] values = row.Split (new char[]{ info.Delimiter });
 				if (values.Length != headerValues.Length)
 					continue;
 
@@ -352,8 +352,8 @@ namespace FileHelpers.Detection
 			}
 			
 			if (sampleData.Length >= 1) {
-				var firstLine = sampleData [0] [0].Split (new char[]{ info.Delimiter });
-				var res = AreAllHeaders (firstLine);
+                string[] firstLine = sampleData [0] [0].Split (new char[]{ info.Delimiter });
+                bool res = AreAllHeaders (firstLine);
 				if (res == false)
 					return false; // if has headers that starts with numbers so near sure are data and no header is present
 
@@ -384,8 +384,8 @@ namespace FileHelpers.Detection
 
 		bool AreAllHeaders ( string[] rowData)
 		{
-			foreach (var item in rowData) {
-				var fieldData = item.Trim ();
+			foreach (string item in rowData) {
+                string fieldData = item.Trim ();
 				if (fieldData.Length == 0)
 					return false;
 				if (char.IsDigit (fieldData [0]))
@@ -398,37 +398,38 @@ namespace FileHelpers.Detection
 
         private void CreateDelimiterOptions(string[][] sampleData, List<RecordFormatInfo> res, char delimiter = '\0')
         {
-            var delimiters = new List<DelimiterInfo>();
+            List<DelimiterInfo> delimiters = [];
 
             if (delimiter == '\0')
                 delimiters = GetDelimiters(sampleData);
             else
                 delimiters.Add(GetDelimiterInfo(sampleData, delimiter));
 
-            foreach (var info in delimiters) {
-                var format = new RecordFormatInfo {
+            foreach (DelimiterInfo info in delimiters) {
+                RecordFormatInfo format = new()
+                {
                     mConfidence = (int) ((1 - info.Deviation)*100)
                 };
                 AdjustConfidence(format, info);
-				var fileHasHeaders = false;
+                bool fileHasHeaders = false;
 				if (FileHasHeaders.HasValue)
 					fileHasHeaders = FileHasHeaders.Value;
 				else {
 					fileHasHeaders = DetectIfContainsHeaders (info, sampleData) ;
 				}
-                var builder = new DelimitedClassBuilder("AutoDetectedClass", info.Delimiter.ToString()) {
+                DelimitedClassBuilder builder = new("AutoDetectedClass", info.Delimiter.ToString()) {
 					IgnoreFirstLines = fileHasHeaders
                         ? 1
                         : 0
                 };
 
-                var firstLineSplitted = sampleData[0][0].Split(info.Delimiter);
+                string[] firstLineSplitted = sampleData[0][0].Split(info.Delimiter);
                 for (int i = 0; i < info.Max + 1; i++) {
                     string name = "Field " + (i + 1).ToString().PadLeft(3, '0');
                     if (fileHasHeaders && i < firstLineSplitted.Length)
                         name = firstLineSplitted[i];
 
-                    var f = builder.AddField(StringHelper.ToValidIdentifier(name));
+                    DelimitedFieldBuilder f = builder.AddField(StringHelper.ToValidIdentifier(name));
                     if (i > info.Min)
                         f.FieldOptional = true;
                 }
@@ -478,9 +479,9 @@ namespace FileHelpers.Detection
 
         private string[][] GetSampleLines(IEnumerable<string> files, int nroOfLines)
         {
-            var res = new List<string[]>();
+            List<string[]> res = [];
 
-            foreach (var file in files)
+            foreach (string file in files)
                 res.Add(RawReadFirstLinesArray(file, nroOfLines, mEncoding));
 
             return res.ToArray();
@@ -488,9 +489,9 @@ namespace FileHelpers.Detection
 
         private static string[][] GetSampleLines(IEnumerable<TextReader> files, int nroOfLines)
         {
-            var res = new List<string[]>();
+            List<string[]> res = [];
 
-            foreach (var file in files)
+            foreach (TextReader file in files)
                 res.Add(RawReadFirstLinesArray(file, nroOfLines));
 
             return res.ToArray();
@@ -499,7 +500,7 @@ namespace FileHelpers.Detection
         private static int NumberOfLines(string[][] data)
         {
             int lines = 0;
-            foreach (var fileData in data)
+            foreach (string[] fileData in data)
                 lines += fileData.Length;
             return lines;
         }
@@ -513,8 +514,8 @@ namespace FileHelpers.Detection
         /// <returns>The first n lines of the file.</returns>
         private static string[] RawReadFirstLinesArray(string file, int lines, Encoding encoding)
         {
-            var res = new List<string>(lines);
-            using (var reader = new StreamReader(file, encoding))
+            List<string> res = new(lines);
+            using (StreamReader reader = new(file, encoding))
             {
                 for (int i = 0; i < lines; i++)
                 {
@@ -537,7 +538,7 @@ namespace FileHelpers.Detection
         /// <returns>The first n lines of the file.</returns>
         private static string[] RawReadFirstLinesArray(TextReader stream, int lines)
         {
-            var res = new List<string>(lines);
+            List<string> res = new(lines);
             for (int i = 0; i < lines; i++)
             {
                 string line = stream.ReadLine();
@@ -558,14 +559,14 @@ namespace FileHelpers.Detection
         /// <returns></returns>
         private DelimiterInfo GetDelimiterInfo(string[][] data, char delimiter)
         {
-            var indicators = Indicators.CalculateByDelimiter (delimiter, data, QuotedChar);
+            Indicators indicators = Indicators.CalculateByDelimiter (delimiter, data, QuotedChar);
 
             return new DelimiterInfo (delimiter, indicators.Avg, indicators.Max, indicators.Min, indicators.Deviation);
         }
 
         private List<DelimiterInfo> GetDelimiters(string[][] data)
         {
-            var frequency = new Dictionary<char, int>();
+            Dictionary<char, int> frequency = [];
             int lines = 0;
             for (int i = 0; i < data.Length; i++) {
                 for (int j = 0; j < data[i].Length; j++) {
@@ -599,24 +600,24 @@ namespace FileHelpers.Detection
                 }
             }
 
-            var candidates = new List<DelimiterInfo>();
+            List<DelimiterInfo> candidates = [];
 
             // sanity check
             if (lines == 0)
                 return candidates;
 
             // remove delimiters with low occurrence count
-            var delimiters = new List<char> (frequency.Count);
-            foreach (var pair in frequency)
+            List<char> delimiters = new(frequency.Count);
+            foreach (KeyValuePair<char, int> pair in frequency)
             {
                 if (pair.Value >= lines)
                     delimiters.Add (pair.Key);
             }
 
             // calculate 
-            foreach (var key in delimiters)
+            foreach (char key in delimiters)
             {
-                var indicators = Indicators.CalculateByDelimiter (key, data, QuotedChar);
+                Indicators indicators = Indicators.CalculateByDelimiter (key, data, QuotedChar);
                 // Adjust based on the number of lines
                 if (lines < MinSampleData)
                 indicators.Deviation = indicators.Deviation * Math.Min (1, ((double)lines) / MinSampleData);
@@ -693,21 +694,21 @@ namespace FileHelpers.Detection
 
             public static Indicators CalculateByDelimiter (char delimiter, string[][] data, char? quotedChar)
             {
-                var res = new Indicators ();
+                Indicators res = new();
                 int totalDelimiters = 0;
                 int lines = 0;
-                List<int> delimiterPerLine = new List<int> (100);
+                List<int> delimiterPerLine = new(100);
 
-                foreach (var fileData in data)
+                foreach (string[] fileData in data)
                 {
-                    foreach (var line in fileData)
+                    foreach (string line in fileData)
                     {
                         if (string.IsNullOrEmpty (line))
                             continue;
 
                         lines++;
 
-                        var delimiterInLine = 0;
+                        int delimiterInLine = 0;
                         if (quotedChar.HasValue)
                             delimiterInLine = QuoteHelper.CountNumberOfDelimiters (line, delimiter, quotedChar.Value);
                         else
@@ -735,14 +736,14 @@ namespace FileHelpers.Detection
 
             public static Indicators CalculateAsFixedSize (string[][] data)
             {
-                var res = new Indicators ();
+                Indicators res = new();
                 double sum = 0;
                 int lines = 0;
-                List<int> sizePerLine = new List<int> (100);
+                List<int> sizePerLine = new(100);
 
-                foreach (var fileData in data)
+                foreach (string[] fileData in data)
                 {
-                    foreach (var line in fileData)
+                    foreach (string line in fileData)
                     {
                         if (string.IsNullOrEmpty (line))
                             continue;
