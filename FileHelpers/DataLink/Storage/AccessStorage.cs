@@ -1,31 +1,29 @@
-#if !NETSTANDARD
 using System;
 using System.Data;
+using System.Data.OleDb;
 
 namespace FileHelpers.DataLink
 {
-    using System.Data.OleDb;
-
-	/// <summary>
-	/// This is a base class that implements the <see cref="DataStorage"/> for
-	/// Microsoft Access Files.
-	/// </summary>
+    /// <summary>
+    /// Implements the <see cref="DataStorage"/> for Microsoft Access Files.
+    /// This class is marked as obsolete and should be replaced with a more modern solution.
+    /// </summary>
     [Obsolete("Datalink feature is outdated and will be rewritten, see https://www.filehelpers.net/mustread/")]
     public sealed class AccessStorage : DatabaseStorage
     {
-    #region "  Constructors  "
+        #region Constructors
 
         /// <summary>
         /// Creates a new AccessStorage.
         /// </summary>
-        /// <param name="recordType">The Type of the Records</param>
+        /// <param name="recordType">The Type of the Records.</param>
         public AccessStorage(Type recordType)
-            : this(recordType, string.Empty) {}
+            : this(recordType, string.Empty) { }
 
         /// <summary>
         /// Creates a new AccessStorage using the indicated file.
         /// </summary>
-        /// <param name="recordType">The Type of the Records</param>
+        /// <param name="recordType">The Type of the Records.</param>
         /// <param name="accessFile">The MS Access file.</param>
         public AccessStorage(Type recordType, string accessFile)
             : base(recordType)
@@ -34,9 +32,9 @@ namespace FileHelpers.DataLink
             ConnectionString = DataBaseHelper.GetAccessConnection(AccessFileName, AccessFilePassword);
         }
 
-	#endregion
+        #endregion
 
-	#region "  Create Connection and Command  "
+        #region Create Connection and Command
 
         /// <summary>
         /// Create the connection object.
@@ -44,16 +42,15 @@ namespace FileHelpers.DataLink
         /// <returns>An Abstract Connection Object.</returns>
         protected override sealed IDbConnection CreateConnection()
         {
-            if (mAccessFile == null ||
-                mAccessFile == string.Empty)
+            if (string.IsNullOrEmpty(mAccessFile))
                 throw new BadUsageException("The AccessFileName can't be null or empty.");
 
             return new OleDbConnection(ConnectionString);
         }
 
-	#endregion
+        #endregion
 
-	#region "  AccessFileName  "
+        #region AccessFileName
 
         private string mAccessFile = string.Empty;
 
@@ -70,14 +67,14 @@ namespace FileHelpers.DataLink
             }
         }
 
-	#endregion
+        #endregion
 
-	#region "  AccessFilePassword  "
+        #region AccessFilePassword
 
         private string mAccessPassword = string.Empty;
 
         /// <summary>
-        /// The password for the access database.
+        /// The password for the Access database.
         /// </summary>
         public string AccessFilePassword
         {
@@ -89,7 +86,7 @@ namespace FileHelpers.DataLink
             }
         }
 
-	#endregion
+        #endregion
     }
 }
-#endif
+

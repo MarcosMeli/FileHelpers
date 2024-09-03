@@ -1,5 +1,4 @@
-﻿#if !NETSTANDARD
-namespace FileHelpers.Detection
+﻿namespace FileHelpers.Detection
 {
     /// <summary>
     /// Find the number of delimiters in a class
@@ -57,4 +56,3 @@ namespace FileHelpers.Detection
         }
     }
 }
-#endif

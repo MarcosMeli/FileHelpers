@@ -8,7 +8,6 @@ using System.Text;
 using FileHelpers.Engines;
 using FileHelpers.Events;
 using FileHelpers.MasterDetail;
-using FileHelpers.Options;
 using FileHelpers.Streams;
 
 namespace FileHelpers

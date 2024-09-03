@@ -1,66 +1,21 @@
-#if !NETSTANDARD
 using System;
+using System.Collections.Generic;
+using Microsoft.CodeAnalysis;
 
 namespace FileHelpers.Dynamic
 {
-#if !NETCOREAPP2_0
-	using System.CodeDom.Compiler;
-
-	/// <summary>
-	/// Exception with error information of the run time compilation.
-	/// </summary>
-	[Serializable]
-	public sealed class DynamicCompilationException : FileHelpersException
-	{
-		/// <summary>
-		/// Compilation exception happen loading a dynamic class
-		/// </summary>
-		/// <param name="message">Message for the error</param>
-		/// <param name="sourceCode">Source code reference???</param>
-		/// <param name="errors">Errors from compiler</param>
-		internal DynamicCompilationException(string message, string sourceCode, CompilerErrorCollection errors)
-			: base(message)
-		{
-			mSourceCode = sourceCode;
-			mCompilerErrors = errors;
-		}
-
-		private readonly string mSourceCode;
-
-		/// <summary>
-		/// The source code that generates the Exception
-		/// </summary>
-		public string SourceCode
-		{
-			get { return mSourceCode; }
-		}
-
-		private readonly CompilerErrorCollection mCompilerErrors;
-
-		/// <summary>
-		/// The errors returned from the compiler.
-		/// </summary>
-		public CompilerErrorCollection CompilerErrors
-		{
-			get { return mCompilerErrors; }
-		}
-	}
-#else
-	using System.Collections.Generic;
-	using Microsoft.CodeAnalysis;
-
-	/// <summary>
-	/// Exception with error information of the run time compilation.
-	/// </summary>
-	[Serializable]
+    /// <summary>
+    /// Exception with error information of the run time compilation.
+    /// </summary>
+    [Serializable]
     public sealed class DynamicCompilationException : FileHelpersException
     {
         /// <summary>
-        /// Compilation exception happen loading a dynamic class
+        /// Compilation exception happened while loading a dynamic class.
         /// </summary>
-        /// <param name="message">Message for the error</param>
-        /// <param name="sourceCode">Source code reference???</param>
-        /// <param name="errors">Errors from compiler</param>
+        /// <param name="message">The message that describes the error.</param>
+        /// <param name="sourceCode">The source code that caused the error.</param>
+        /// <param name="errors">The errors returned from the compiler.</param>
         internal DynamicCompilationException(string message, string sourceCode, IEnumerable<Diagnostic> errors)
             : base(message)
         {
@@ -71,7 +26,7 @@ namespace FileHelpers.Dynamic
         private readonly string mSourceCode;
 
         /// <summary>
-        /// The source code that generates the Exception
+        /// The source code that generated the exception.
         /// </summary>
         public string SourceCode
         {
@@ -88,6 +43,4 @@ namespace FileHelpers.Dynamic
             get { return mCompilerErrors; }
         }
     }
-#endif
 }
-#endif
