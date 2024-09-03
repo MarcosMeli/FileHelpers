@@ -43,32 +43,15 @@ namespace FileHelpers.Converters
             if (mTrueString == null)
             {
                 testTo = testTo.Trim();
-                switch (testTo)
+                val = testTo switch
                 {
-                    case "true":
-                    case "1":
-                    case "y":
-                    case "t":
-                        val = true;
-                        break;
-
-                    case "false":
-                    case "0":
-                    case "n":
-                    case "f":
-
-                    // I don't think that this case is possible without overriding the CustomNullHandling
-                    // and it is possible that defaulting empty fields to be false is not correct
-                    case "":
-                        val = false;
-                        break;
-
-                    default:
-                        throw new ConvertException(from,
-                            typeof(bool),
-                            "The string: " + from
-                                           + " can't be recognized as boolean using default true/false values.");
-                }
+                    "true" or "1" or "y" or "t" => true,
+                    "false" or "0" or "n" or "f" or "" => (object)false,
+                    _ => throw new ConvertException(from,
+                                                typeof(bool),
+                                                "The string: " + from
+                                                               + " can't be recognized as boolean using default true/false values."),
+                };
             }
             else
             {

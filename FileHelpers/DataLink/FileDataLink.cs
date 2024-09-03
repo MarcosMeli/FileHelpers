@@ -1,4 +1,3 @@
-#if !NETSTANDARD
 using System;
 using System.IO;
 
@@ -153,7 +152,7 @@ namespace FileHelpers.DataLink
         /// <returns>The Extracted records.</returns>
         public static object[] EasyExtractToFile(DataStorage storage, string filename)
         {
-            FileDataLink link = new FileDataLink(storage);
+            FileDataLink link = new(storage);
             return link.ExtractToFile(filename);
         }
 
@@ -163,9 +162,8 @@ namespace FileHelpers.DataLink
         /// <returns>The Inserted records</returns>
         public static object[] EasyInsertFromFile(DataStorage storage, string filename)
         {
-            FileDataLink link = new FileDataLink(storage);
+            FileDataLink link = new(storage);
             return link.InsertFromFile(filename);
         }
     }
 }
-#endif

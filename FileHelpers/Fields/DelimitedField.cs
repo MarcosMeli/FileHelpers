@@ -94,7 +94,7 @@ namespace FileHelpers
 
                 string quotedStr = QuoteChar.ToString();
                 if (line.StartsWith(quotedStr)) {
-                    var res = ExtractQuotedString(line,
+                    ExtractedInfo res = ExtractQuotedString(line,
                         QuoteChar,
                         QuoteMultiline == MultilineMode.AllowForBoth || QuoteMultiline == MultilineMode.AllowForRead);
 
@@ -146,7 +146,7 @@ namespace FileHelpers
             if (line.mLineStr[line.mCurrentPos] != quoteChar)
                 throw new BadUsageException("The source string does not begin with the quote char: " + quoteChar);
 
-            var res = new StringBuilder(32);
+            StringBuilder res = new(32);
 
             bool firstFound = false;
 
@@ -208,13 +208,13 @@ namespace FileHelpers
         private ExtractedInfo BasicExtractString(LineInfo line)
         {
             if (IsLast && !IsArray) {
-                var sepPos = line.IndexOf(Separator);
+                int sepPos = line.IndexOf(Separator);
 
                 if (sepPos == -1)
                     return new ExtractedInfo(line);
 
                 // Now check for one extra separator
-                var msg =
+                string msg =
                     string.Format(
                         "Delimiter '{0}' found after the last field '{1}' (the file is wrong or you need to add a field to the record class)",
                         Separator,
@@ -300,8 +300,7 @@ namespace FileHelpers
         /// <param name="quoteChar">quote character to use, eg "</param>
         private static void CreateQuotedString(StringBuilder sb, string source, char quoteChar)
         {
-            if (source == null)
-                source = string.Empty;
+            source ??= string.Empty;
 
             string quotedCharStr = quoteChar.ToString();
             string escapedString = source.Replace(quotedCharStr, quotedCharStr + quotedCharStr);
@@ -318,7 +317,8 @@ namespace FileHelpers
         /// <returns>fieldbase ready to be populated with extra info</returns>
         protected override FieldBase CreateClone()
         {
-            var res = new DelimitedField {
+            DelimitedField res = new()
+            {
                 Separator = Separator,
                 QuoteChar = QuoteChar,
                 QuoteMode = QuoteMode,

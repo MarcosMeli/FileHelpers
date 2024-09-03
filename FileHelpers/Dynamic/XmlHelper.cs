@@ -1,4 +1,3 @@
-#if !NETSTANDARD
 using System;
 using System.IO;
 using System.Xml;
@@ -117,8 +116,7 @@ namespace FileHelpers.Dynamic
         /// </summary>
         public void EndWrite()
         {
-            if (Writer != null)
-                Writer.Close();
+            Writer?.Close();
             Writer = null;
         }
 
@@ -127,8 +125,7 @@ namespace FileHelpers.Dynamic
         /// </summary>
         public void EndRead()
         {
-            if (Reader != null)
-                Reader.Close();
+            Reader?.Close();
             Reader = null;
         }
 
@@ -150,4 +147,3 @@ namespace FileHelpers.Dynamic
         }
     }
 }
-#endif

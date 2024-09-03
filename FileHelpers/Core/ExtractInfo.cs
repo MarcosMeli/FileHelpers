@@ -81,6 +81,6 @@ namespace FileHelpers
             mCustomExtractedString = customExtract;
         }
 
-        internal static readonly ExtractedInfo Empty = new ExtractedInfo(string.Empty);
+        internal static readonly ExtractedInfo Empty = new(string.Empty);
     }
 }

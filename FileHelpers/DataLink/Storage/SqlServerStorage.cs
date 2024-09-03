@@ -1,19 +1,18 @@
-#if !NETSTANDARD
+
 using System;
 using System.Data;
+using Microsoft.Data.SqlClient;  // Updated namespace for .NET Core and later versions
 
 namespace FileHelpers.DataLink
 {
-	using System.Data.SqlClient;
-
-	/// <summary>
-	/// This is a base class that implements the <see cref="DataStorage"/> for
-	/// Microsoft SqlServer.
-	/// </summary>
+    /// <summary>
+    /// This is a base class that implements the <see cref="DataStorage"/> for
+    /// Microsoft SQL Server.
+    /// </summary>
     [Obsolete("Datalink feature is outdated and will be rewritten, see https://www.filehelpers.net/mustread/")]
     public sealed class SqlServerStorage : DatabaseStorage
     {
-	#region "  Constructors  "
+        #region Constructors
 
         /// <summary>
         /// Create a new instance of the SqlServerStorage based on the record
@@ -21,7 +20,7 @@ namespace FileHelpers.DataLink
         /// </summary>
         /// <param name="recordType">The type of the record class.</param>
         public SqlServerStorage(Type recordType)
-            : this(recordType, string.Empty) {}
+            : this(recordType, string.Empty) { }
 
         /// <summary>
         /// Create a new instance of the SqlServerStorage based on the record
@@ -39,137 +38,119 @@ namespace FileHelpers.DataLink
 
         /// <summary>
         /// Create a new instance of the SqlServerStorage based on the record
-        /// type provided (uses windows auth)
+        /// type provided (uses Windows auth).
         /// </summary>
         /// <param name="recordType">The type of the record class.</param>
-        /// <param name="server">The server name or IP of the sqlserver</param>
-        /// <param name="database">The database name into the server.</param>
+        /// <param name="server">The server name or IP of the SQL Server.</param>
+        /// <param name="database">The database name on the server.</param>
         public SqlServerStorage(Type recordType, string server, string database)
-            : this(recordType, server, database, string.Empty, string.Empty) {}
+            : this(recordType, server, database, string.Empty, string.Empty) { }
 
         /// <summary>
         /// Create a new instance of the SqlServerStorage based on the record
-        /// type provided (uses SqlServer auth)
+        /// type provided (uses SQL Server auth).
         /// </summary>
         /// <param name="recordType">The type of the record class.</param>
-        /// <param name="server">The server name or IP of the sqlserver</param>
-        /// <param name="database">The database name into the server.</param>
-        /// <param name="user">The SQL username to login into the server.</param>
-        /// <param name="pass">The pass of the SQL username to login into the server.</param>
+        /// <param name="server">The server name or IP of the SQL Server.</param>
+        /// <param name="database">The database name on the server.</param>
+        /// <param name="user">The SQL username to log in to the server.</param>
+        /// <param name="pass">The password of the SQL username to log in to the server.</param>
         public SqlServerStorage(Type recordType, string server, string database, string user, string pass)
             : this(recordType, DataBaseHelper.SqlConnectionString(server, database, user, pass))
         {
-            mServerName = server;
-            mDatabaseName = database;
-            mUserName = user;
-            mUserPass = pass;
+            ServerName = server;
+            DatabaseName = database;
+            UserName = user;
+            UserPass = pass;
         }
 
-	#endregion
+        #endregion
 
-	#region "  Create Connection and Command  "
+        #region Create Connection and Command
 
-        /// <summary>Create a connection object to the database</summary>
-        /// <returns>SQL server Connection Object.</returns>
+        /// <summary>Create a connection object to the database.</summary>
+        /// <returns>SQL Server connection object.</returns>
         protected override sealed IDbConnection CreateConnection()
         {
-            string conString;
-            if (ConnectionString == string.Empty) {
-                if (mServerName == null ||
-                    mServerName == string.Empty)
+            string conString = ConnectionString;
+
+            if (string.IsNullOrEmpty(conString))
+            {
+                if (string.IsNullOrEmpty(ServerName))
                     throw new BadUsageException("The ServerName can't be null or empty.");
 
-                if (mDatabaseName == null ||
-                    mDatabaseName == string.Empty)
+                if (string.IsNullOrEmpty(DatabaseName))
                     throw new BadUsageException("The DatabaseName can't be null or empty.");
 
                 conString = DataBaseHelper.SqlConnectionString(ServerName, DatabaseName, UserName, UserPass);
             }
-            else
-                conString = ConnectionString;
 
             return new SqlConnection(conString);
         }
 
-	#endregion
+        #endregion
 
-	#region "  ServerName  "
+        #region Properties
 
-        private string mServerName = string.Empty;
+        private string _serverName = string.Empty;
 
-        /// <summary> The server name or IP of the SqlServer </summary>
+        /// <summary> The server name or IP of the SQL Server. </summary>
         public string ServerName
         {
-            get { return mServerName; }
+            get => _serverName;
             set
             {
-                mServerName = value;
+                _serverName = value;
                 ConnectionString = DataBaseHelper.SqlConnectionString(ServerName, DatabaseName, UserName, UserPass);
             }
         }
 
-	#endregion
-
-	#region "  DatabaseName  "
-
-        private string mDatabaseName = string.Empty;
+        private string _databaseName = string.Empty;
 
         /// <summary> The name of the database. </summary> 
         public string DatabaseName
         {
-            get { return mDatabaseName; }
+            get => _databaseName;
             set
             {
-                mDatabaseName = value;
+                _databaseName = value;
                 ConnectionString = DataBaseHelper.SqlConnectionString(ServerName, DatabaseName, UserName, UserPass);
             }
         }
 
-	#endregion
+        private string _userName = string.Empty;
 
-	#region "  UserName  "
-
-        private string mUserName = string.Empty;
-
-        /// <summary> The user name used to logon into the SqlServer. (leave empty for WindowsAuth)</summary>
+        /// <summary> The user name used to log in to the SQL Server (leave empty for Windows Auth).</summary>
         public string UserName
         {
-            get { return mUserName; }
+            get => _userName;
             set
             {
-                mUserName = value;
+                _userName = value;
                 ConnectionString = DataBaseHelper.SqlConnectionString(ServerName, DatabaseName, UserName, UserPass);
             }
         }
 
-	#endregion
+        private string _userPass = string.Empty;
 
-	#region "  UserPass  "
-
-        private string mUserPass = string.Empty;
-
-        /// <summary> The user pass used to logon into the SqlServer. (leave empty for WindowsAuth)</summary>
+        /// <summary> The user password used to log in to the SQL Server (leave empty for Windows Auth).</summary>
         public string UserPass
         {
-            get { return mUserPass; }
+            get => _userPass;
             set
             {
-                mUserPass = value;
+                _userPass = value;
                 ConnectionString = DataBaseHelper.SqlConnectionString(ServerName, DatabaseName, UserName, UserPass);
             }
         }
 
-	#endregion
+        #endregion
 
-	#region "  ExecuteInBatch  "
+        #region ExecuteInBatch
 
-        /// <summary>do we get groups of records or singularly</summary>
-        protected override bool ExecuteInBatch
-        {
-            get { return true; }
-        }
+        /// <summary>Determines if operations are executed in batches.</summary>
+        protected override bool ExecuteInBatch => true;
 
-	#endregion
+        #endregion
     }
 }
-#endif

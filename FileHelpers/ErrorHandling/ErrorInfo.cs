@@ -78,7 +78,7 @@ namespace FileHelpers
                     return string.Empty;
                 else
                 {
-                    var newLine = Environment.NewLine;
+                    string newLine = Environment.NewLine;
                     if (from is ConvertException) {
                         return "In the field '" + ((ConvertException) from).FieldName + "': " +
                                ((ConvertException) from).Message.Replace(newLine, " -> ");

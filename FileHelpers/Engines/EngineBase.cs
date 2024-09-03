@@ -100,18 +100,18 @@ namespace FileHelpers
         /// <returns>field names structured for the heading of the file</returns>
         public string GetFileHeader()
         {
-            var delimiter = "\t";
+            string delimiter = "\t";
 
             if (RecordInfo.IsDelimited)
                 delimiter = ((DelimitedRecordOptions)Options).Delimiter;
 
-            var res = new StringBuilder();
+            StringBuilder res = new();
             for (int i = 0; i < RecordInfo.Fields.Length; i++)
             {
                 if (i > 0)
                     res.Append(delimiter);
 
-                var field = RecordInfo.Fields[i];
+                FieldBase field = RecordInfo.Fields[i];
                 res.Append(field.FieldCaption != null
                     ? field.FieldCaption
                     : field.FieldFriendlyName);
@@ -214,7 +214,7 @@ namespace FileHelpers
 
         /// <summary>This is a common class that manage the errors of the library.</summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        protected ErrorManager mErrorManager = new ErrorManager();
+        protected ErrorManager mErrorManager = new();
 
         /// <summary>This is a common class that manages the errors of the library.</summary>
         /// <remarks>
@@ -292,7 +292,7 @@ namespace FileHelpers
 
             for (int index = 0; index < options.Fields.Count; index++)
             {
-                var field = options.Fields[index];
+                FieldBase field = options.Fields[index];
                 field.Parent = options;
                 field.ParentIndex = index;
             }

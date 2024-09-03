@@ -31,7 +31,7 @@ namespace FileHelpers.Converters
         public override object StringToField(string from)
         {
             double res;
-            var blanksRemoved = ConvertHelpers.RemoveBlanks(from);
+            string blanksRemoved = ConvertHelpers.RemoveBlanks(from);
             if (blanksRemoved.EndsWith("%"))
             {
                 if (

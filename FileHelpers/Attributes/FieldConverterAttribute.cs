@@ -47,74 +47,31 @@ namespace FileHelpers
         private FieldConverterAttribute(ConverterKind converter, params string[] args)
         {
             Kind = converter;
-
-            Type convType;
-
-            switch (converter) {
-                case ConverterKind.Date:
-                    convType = typeof (DateTimeConverter);
-                    break;
-
-                case ConverterKind.DateMultiFormat:
-                    convType = typeof (DateTimeMultiFormatConverter);
-                    break;
-
-                case ConverterKind.Byte:
-                    convType = typeof (ByteConverter);
-                    break;
-
-                case ConverterKind.SByte:
-                    convType = typeof (SByteConverter);
-                    break;
-
-                case ConverterKind.Int16:
-                    convType = typeof (Int16Converter);
-                    break;
-                case ConverterKind.Int32:
-                    convType = typeof (Int32Converter);
-                    break;
-                case ConverterKind.Int64:
-                    convType = typeof (Int64Converter);
-                    break;
-
-                case ConverterKind.UInt16:
-                    convType = typeof (UInt16Converter);
-                    break;
-                case ConverterKind.UInt32:
-                    convType = typeof (UInt32Converter);
-                    break;
-                case ConverterKind.UInt64:
-                    convType = typeof (UInt64Converter);
-                    break;
-
-                case ConverterKind.Decimal:
-                    convType = typeof (DecimalConverter);
-                    break;
-                case ConverterKind.Double:
-                    convType = typeof (DoubleConverter);
-                    break;
-                    // Added by Shreyas Narasimhan 17 March 2010
-                case ConverterKind.PercentDouble:
-                    convType = typeof (PercentDoubleConverter);
-                    break;
-                case ConverterKind.Single:
-                    convType = typeof (SingleConverter);
-                    break;
-                case ConverterKind.Boolean:
-                    convType = typeof (BooleanConverter);
-                    break;
-                    // Added by Alexander Obolonkov 2007.11.08
-                case ConverterKind.Char:
-                    convType = typeof (CharConverter);
-                    break;
-                    // Added by Alexander Obolonkov 2007.11.08
-                case ConverterKind.Guid:
-                    convType = typeof (GuidConverter);
-                    break;
-                default:
-                    throw new BadUsageException("Converter '" + converter.ToString() +
-                                                "' not found, you must specify a valid converter.");
-            }
+            Type convType = converter switch
+            {
+                ConverterKind.Date => typeof(DateTimeConverter),
+                ConverterKind.DateMultiFormat => typeof(DateTimeMultiFormatConverter),
+                ConverterKind.Byte => typeof(ByteConverter),
+                ConverterKind.SByte => typeof(SByteConverter),
+                ConverterKind.Int16 => typeof(Int16Converter),
+                ConverterKind.Int32 => typeof(Int32Converter),
+                ConverterKind.Int64 => typeof(Int64Converter),
+                ConverterKind.UInt16 => typeof(UInt16Converter),
+                ConverterKind.UInt32 => typeof(UInt32Converter),
+                ConverterKind.UInt64 => typeof(UInt64Converter),
+                ConverterKind.Decimal => typeof(DecimalConverter),
+                ConverterKind.Double => typeof(DoubleConverter),
+                // Added by Shreyas Narasimhan 17 March 2010
+                ConverterKind.PercentDouble => typeof(PercentDoubleConverter),
+                ConverterKind.Single => typeof(SingleConverter),
+                ConverterKind.Boolean => typeof(BooleanConverter),
+                // Added by Alexander Obolonkov 2007.11.08
+                ConverterKind.Char => typeof(CharConverter),
+                // Added by Alexander Obolonkov 2007.11.08
+                ConverterKind.Guid => typeof(GuidConverter),
+                _ => throw new BadUsageException("Converter '" + converter.ToString() +
+                                                                "' not found, you must specify a valid converter."),
+            };
             //mType = type;
 
             CreateConverter(convType, args);
@@ -221,7 +178,7 @@ namespace FileHelpers
                     "The args to the constructor can be null if you do not want to pass anything into them.");
             }
 
-            var res = new Type[args.Length];
+            Type[] res = new Type[args.Length];
 
             for (int i = 0; i < args.Length; i++) {
                 if (args[i] == null)

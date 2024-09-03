@@ -1,5 +1,4 @@
-﻿#if !NETSTANDARD
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace FileHelpers.DataLink
@@ -71,7 +70,7 @@ namespace FileHelpers.DataLink
         private ExcelReadStopBehavior mExcelReadStopBehavior = ExcelReadStopBehavior.StopOnEmptyRow;
         private int mExcelReadStopAfterEmptyRows = 1;
 
-        private List<string> mColumnHeaders=new List<string>();
+        private List<string> mColumnHeaders=[];
         
         #endregion
 
@@ -172,7 +171,7 @@ namespace FileHelpers.DataLink
         /// <returns></returns>
         protected bool CellIsEmpty(object row, object col)
         {
-            var cellAsString = CellAsString(row, col);
+            string cellAsString = CellAsString(row, col);
             return string.IsNullOrEmpty(cellAsString);
             //return cellAsString == String.Empty;
         }
@@ -296,4 +295,3 @@ namespace FileHelpers.DataLink
         StopOnEmptyRow = 0,
     }
 }
-#endif

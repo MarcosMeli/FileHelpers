@@ -152,16 +152,13 @@ namespace FileHelpers
             // Discard longer field values
             if (field.Length > FieldLength)
             {
-                switch (OverflowMode)
+                return OverflowMode switch
                 {
-                    case OverflowMode.Error:
-                        throw new ConvertException(field,
-                            FieldType,
-                            $"Field value is too large for the field length ({FieldLength}) and field OverflowMode is set to {OverflowMode}.");
-                    case OverflowMode.DiscardEnd:
-                    default:
-                        return field.Substring(0, FieldLength);
-                }
+                    OverflowMode.Error => throw new ConvertException(field,
+                                                FieldType,
+                                                $"Field value is too large for the field length ({FieldLength}) and field OverflowMode is set to {OverflowMode}."),
+                    _ => field.Substring(0, FieldLength),
+                };
             }
 
             return field;
@@ -175,7 +172,8 @@ namespace FileHelpers
         /// the base settings</returns>
         protected override FieldBase CreateClone()
         {
-            var res = new FixedLengthField {
+            FixedLengthField res = new()
+            {
                 Align = Align,
                 FieldLength = FieldLength,
                 OverflowMode = OverflowMode,

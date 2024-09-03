@@ -36,7 +36,7 @@ namespace FileHelpers.Core
         /// <returns>Attribute found or null</returns>
         private static T GetFirstCore<T>(MemberInfo type, bool inherited) where T : Attribute
         {
-            var attribs = type.GetCustomAttributes(typeof (T), inherited);
+            object[] attribs = type.GetCustomAttributes(typeof (T), inherited);
             if (attribs.Length == 0)
                 return null;
             else
@@ -51,7 +51,7 @@ namespace FileHelpers.Core
         /// <param name="action">action we want to perform</param>
         public static void WorkWithFirst<T>(MemberInfo type, Action<T> action) where T : Attribute
         {
-            var attribs = type.GetCustomAttributes(typeof (T), false);
+            object[] attribs = type.GetCustomAttributes(typeof (T), false);
             if (attribs.Length == 0)
                 return;
 

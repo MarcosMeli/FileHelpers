@@ -1,4 +1,3 @@
-#if !NETSTANDARD
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -77,7 +76,7 @@ namespace FileHelpers.DataLink
         /// <summary>
         /// The Object responsible for managing the errors.
         /// </summary>
-        protected ErrorManager mErrorManager = new ErrorManager();
+        protected ErrorManager mErrorManager = new();
 
         /// <summary>
         /// The Object responsible for managing the errors.
@@ -96,7 +95,7 @@ namespace FileHelpers.DataLink
         /// <param name="recordTypeName">The name of the record type</param>
         protected void AddError(int lineNumber, Exception ex, string recordLine, string recordTypeName)
         {
-            ErrorInfo e = new ErrorInfo
+            ErrorInfo e = new()
             {
                 mLineNumber = lineNumber,
                 mExceptionInfo = ex,
@@ -150,4 +149,3 @@ namespace FileHelpers.DataLink
         }
     }
 }
-#endif

@@ -44,7 +44,7 @@ namespace FileHelpers
         }
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        private readonly List<ErrorInfo> mErrorsArray = new List<ErrorInfo>();
+        private readonly List<ErrorInfo> mErrorsArray = [];
 
         /// <summary>
         /// Is an array of <see cref="ErrorInfo"/> that contains the
@@ -108,9 +108,9 @@ namespace FileHelpers
         /// <param name="header">The header line of the errors file.</param>
         public void SaveErrors(string fileName, string header)
         {
-            var engine = new FileHelperEngine(typeof(ErrorInfo));
+            FileHelperEngine engine = new(typeof(ErrorInfo));
 
-            var newLine = Environment.NewLine;
+            string newLine = Environment.NewLine;
             if (header.IndexOf(newLine) == header.LastIndexOf(newLine))
                 header += newLine;
 
@@ -122,7 +122,7 @@ namespace FileHelpers
         /// <param name="fileName">The file that contains the errors.</param>
         public static ErrorInfo[] LoadErrors(string fileName)
         {
-            var engine = new FileHelperEngine(typeof(ErrorInfo));
+            FileHelperEngine engine = new(typeof(ErrorInfo));
             return (ErrorInfo[])engine.ReadFile(fileName);
         }
 

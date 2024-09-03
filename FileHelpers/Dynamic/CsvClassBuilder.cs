@@ -1,4 +1,4 @@
-#if !NETSTANDARD
+
 using System;
 using System.IO;
 using System.Text;
@@ -36,7 +36,7 @@ namespace FileHelpers.Dynamic
                 string firstLine = RawReadFirstLines(options.SampleFileName, 1);
 
                 if (options.HeaderLines > 0) {
-                    foreach (var header in firstLine.Split(options.HeaderDelimiter == char.MinValue
+                    foreach (string header in firstLine.Split(options.HeaderDelimiter == char.MinValue
                         ? options.Delimiter
                         : options.HeaderDelimiter))
                         AddField(StringHelper.ToValidIdentifier(header));
@@ -99,9 +99,9 @@ namespace FileHelpers.Dynamic
 
         private static string RawReadFirstLines(string file, int lines)
         {
-            var sb = new StringBuilder(Math.Min(lines * 50, 10000));
+            StringBuilder sb = new(Math.Min(lines * 50, 10000));
 
-            var reader = new StreamReader(file);
+            StreamReader reader = new(file);
 
             for (int i = 0; i < lines; i++)
             {
@@ -117,4 +117,3 @@ namespace FileHelpers.Dynamic
         }
     }
 }
-#endif

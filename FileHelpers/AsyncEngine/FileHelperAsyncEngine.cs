@@ -31,9 +31,9 @@ namespace FileHelpers
         #endregion
     }
 
-    /// <include file='FileHelperAsyncEngine.docs.xml' path='doc/FileHelperAsyncEngine/*'/>
-    /// <include file='Examples.xml' path='doc/examples/FileHelperAsyncEngine/*'/>
-    /// <typeparam name="T">The record type.</typeparam>
+    // <include file='FileHelperAsyncEngine.docs.xml' path='doc/FileHelperAsyncEngine/*'/>
+    // <include file='Examples.xml' path='doc/examples/FileHelperAsyncEngine/*'/>
+    // <typeparam name="T">The record type.</typeparam>
     [DebuggerDisplay(
         "FileHelperAsyncEngine for type: {RecordType.Name}. ErrorMode: {ErrorManager.ErrorMode.ToString()}. Encoding: {Encoding.EncodingName}"
         )]
@@ -130,8 +130,7 @@ namespace FileHelpers
                         "You must be writing something to set a record value. Try calling BeginWriteFile first.");
                 }
 
-                if (mLastRecordValues == null)
-                    mLastRecordValues = new object[RecordInfo.FieldCount];
+                mLastRecordValues ??= new object[RecordInfo.FieldCount];
 
                 if (value == null)
                 {
@@ -190,7 +189,7 @@ namespace FileHelpers
             if (mAsyncWriter != null)
                 throw new BadUsageException("You can't start to read while you are writing.");
 
-            var recordReader = new NewLineDelimitedRecordReader(reader);
+            NewLineDelimitedRecordReader recordReader = new(reader);
 
             ResetFields();
             HeaderText = string.Empty;
@@ -244,8 +243,7 @@ namespace FileHelpers
         /// <include file='FileHelperAsyncEngine.docs.xml' path='doc/BeginReadString/*'/>
         public IDisposable BeginReadString(string sourceData)
         {
-            if (sourceData == null)
-                sourceData = string.Empty;
+            sourceData ??= string.Empty;
 
             BeginReadStream(new InternalStringReader(sourceData));
             return this;
@@ -277,13 +275,12 @@ namespace FileHelpers
 
             mLastRecord = default(T);
 
-            var line = new LineInfo(string.Empty)
+            LineInfo line = new(string.Empty)
             {
                 mReader = mAsyncReader
             };
 
-            if (mLastRecordValues == null)
-                mLastRecordValues = new object[RecordInfo.FieldCount];
+            mLastRecordValues ??= new object[RecordInfo.FieldCount];
 
             while (true)
             {
@@ -340,7 +337,7 @@ namespace FileHelpers
                             case ErrorMode.IgnoreAndContinue:
                                 break;
                             case ErrorMode.SaveAndContinue:
-                                var err = new ErrorInfo
+                                ErrorInfo err = new()
                                 {
                                     mLineNumber = mAsyncReader.LineNumber,
                                     mExceptionInfo = ex,
@@ -396,7 +393,7 @@ namespace FileHelpers
             if (mAsyncReader == null)
                 throw new BadUsageException("Before calling ReadNext you must call BeginReadFile or BeginReadStream.");
 
-            var arr = new List<T>(numberOfRecords);
+            List<T> arr = new(numberOfRecords);
 
             for (int i = 0; i < numberOfRecords; i++)
             {
@@ -420,8 +417,7 @@ namespace FileHelpers
         /// </summary>
         public void Flush()
         {
-            if (mAsyncWriter != null)
-                mAsyncWriter.Flush();
+            mAsyncWriter?.Flush();
         }
 
         /// <include file='FileHelperAsyncEngine.docs.xml' path='doc/Close/*'/>
@@ -436,7 +432,7 @@ namespace FileHelpers
                     mLastRecordValues = null;
                     mLastRecord = default(T);
 
-                    var reader = mAsyncReader;
+                    ForwardReader reader = mAsyncReader;
                     if (reader != null)
                     {
                         reader.Close();
@@ -447,7 +443,7 @@ namespace FileHelpers
 
                 try
                 {
-                    var writer = mAsyncWriter;
+                    TextWriter writer = mAsyncWriter;
                     if (writer != null)
                     {
                         WriteFooter(writer);
@@ -568,7 +564,7 @@ namespace FileHelpers
             if (records == null)
                 throw new ArgumentNullException(nameof(records), "The record to write can't be null.");
 
-            foreach (var rec in records)
+            foreach (T rec in records)
             {
 
                 mCurrentRecord++;
@@ -614,7 +610,7 @@ namespace FileHelpers
                     case ErrorMode.IgnoreAndContinue:
                         break;
                     case ErrorMode.SaveAndContinue:
-                        var err = new ErrorInfo
+                        ErrorInfo err = new()
                         {
                             mLineNumber = mLineNumber,
                             mExceptionInfo = ex,

@@ -8,7 +8,6 @@ using System.Text;
 using FileHelpers.Engines;
 using FileHelpers.Events;
 using FileHelpers.MasterDetail;
-using FileHelpers.Options;
 using FileHelpers.Streams;
 
 namespace FileHelpers
@@ -74,14 +73,11 @@ namespace FileHelpers
         {
             int recordTypesLength = recordTypes.Length;
             mMultiRecordInfo = new IRecordInfo[recordTypesLength];
-            mRecordInfoTable = new Dictionary<Type, IRecordInfo>();
+            mRecordInfoTable = [];
 
             for (int i = 0; i < recordTypesLength; i++)
             {
-                Type recordType = recordTypes[i];
-                if (recordType == null)
-                    throw new BadUsageException("The type at index " + i + " is null.");
-
+                Type recordType = recordTypes[i] ?? throw new BadUsageException("The type at index " + i + " is null.");
                 if (mRecordInfoTable.ContainsKey(recordType))
                 {
                     throw new BadUsageException("The type '" + recordType.Name +
@@ -108,8 +104,8 @@ namespace FileHelpers
         /// <returns>The read records of different types all mixed.</returns>
         public object[] ReadFile(string fileName)
         {
-            using (var fs = new StreamReader(fileName, mEncoding, true, DefaultReadBufferSize))
-                return ReadStream(fs);
+            using StreamReader fs = new(fileName, mEncoding, true, DefaultReadBufferSize);
+            return ReadStream(fs);
         }
 
         #endregion
@@ -142,16 +138,16 @@ namespace FileHelpers
             HeaderText = string.Empty;
             mFooterText = string.Empty;
 
-            var resArray = new ArrayList();
+            ArrayList resArray = [];
 
-            using (var freader = new ForwardReader(reader, mMultiRecordInfo[0].IgnoreLast))
+            using (ForwardReader freader = new(reader, mMultiRecordInfo[0].IgnoreLast))
             {
                 freader.DiscardForward = true;
 
                 mLineNumber = 1;
 
-                var completeLine = freader.ReadNextLine();
-                var currentLine = completeLine;
+                string completeLine = freader.ReadNextLine();
+                string currentLine = completeLine;
 
                 if (MustNotifyProgress) // Avoid object creation
                     OnProgress(new ProgressEventArgs(0, -1));
@@ -170,7 +166,7 @@ namespace FileHelpers
 
                 bool byPass = false;
 
-                var line = new LineInfo(currentLine)
+                LineInfo line = new(currentLine)
                 {
                     mReader = freader
                 };
@@ -220,7 +216,7 @@ namespace FileHelpers
                             case ErrorMode.IgnoreAndContinue:
                                 break;
                             case ErrorMode.SaveAndContinue:
-                                var err = new ErrorInfo
+                                ErrorInfo err = new()
                                 {
                                     mLineNumber = freader.LineNumber,
                                     mExceptionInfo = ex,
@@ -256,7 +252,7 @@ namespace FileHelpers
         /// <include file='MultiRecordEngine.docs.xml' path='doc/ReadString/*'/>
         public object[] ReadString(string source)
         {
-            var reader = new InternalStringReader(source);
+            InternalStringReader reader = new(source);
             object[] res = ReadStream(reader);
             reader.Close();
             return res;
@@ -275,11 +271,9 @@ namespace FileHelpers
         /// <include file='MultiRecordEngine.docs.xml' path='doc/WriteFile2/*'/>
         public void WriteFile(string fileName, IEnumerable records, int maxRecords)
         {
-            using (var fs = new StreamWriter(fileName, false, mEncoding, DefaultWriteBufferSize))
-            {
-                WriteStream(fs, records, maxRecords);
-                fs.Close();
-            }
+            using StreamWriter fs = new(fileName, false, mEncoding, DefaultWriteBufferSize);
+            WriteStream(fs, records, maxRecords);
+            fs.Close();
         }
 
         #endregion
@@ -313,12 +307,12 @@ namespace FileHelpers
 
             int max = maxRecords;
 
-            if (records is IList)
+            if (records is IList list)
             {
                 max = Math.Min(max < 0
                     ? int.MaxValue
                     : max,
-                    ((IList)records).Count);
+                    list.Count);
             }
 
             if (MustNotifyProgress) // Avoid object creation
@@ -326,7 +320,7 @@ namespace FileHelpers
 
             int recIndex = 0;
 
-            foreach (var rec in records)
+            foreach (object rec in records)
             {
                 if (recIndex == maxRecords)
                     break;
@@ -354,8 +348,8 @@ namespace FileHelpers
         /// <include file='MultiRecordEngine.docs.xml' path='doc/WriteString2/*'/>
         public string WriteString(IEnumerable records, int maxRecords)
         {
-            var sb = new StringBuilder();
-            var writer = new StringWriter(sb);
+            StringBuilder sb = new();
+            StringWriter writer = new(sb);
             WriteStream(writer, records, maxRecords);
             string res = writer.ToString();
             writer.Close();
@@ -375,19 +369,16 @@ namespace FileHelpers
         /// <include file='MultiRecordEngine.docs.xml' path='doc/AppendToFile2/*'/>
         public void AppendToFile(string fileName, IEnumerable records)
         {
-            using (
-                TextWriter writer = StreamHelper.CreateFileAppender(fileName,
+            using TextWriter writer = StreamHelper.CreateFileAppender(fileName,
                     mEncoding,
                     true,
                     false,
-                    DefaultWriteBufferSize))
-            {
-                HeaderText = string.Empty;
-                mFooterText = string.Empty;
+                    DefaultWriteBufferSize);
+            HeaderText = string.Empty;
+            mFooterText = string.Empty;
 
-                WriteStream(writer, records);
-                writer.Close();
-            }
+            WriteStream(writer, records);
+            writer.Close();
         }
 
         #endregion
@@ -447,8 +438,7 @@ namespace FileHelpers
         [EditorBrowsable(EditorBrowsableState.Advanced)]
         public void BeginReadStream(IRecordReader reader)
         {
-            if (reader == null)
-                throw new ArgumentNullException(nameof(reader));
+            ArgumentNullException.ThrowIfNull(reader);
 
             ResetFields();
             HeaderText = string.Empty;
@@ -496,8 +486,7 @@ namespace FileHelpers
         /// <param name="sourceData">The source String</param>
         public void BeginReadString(string sourceData)
         {
-            if (sourceData == null)
-                sourceData = string.Empty;
+            sourceData ??= string.Empty;
 
             BeginReadStream(new InternalStringReader(sourceData));
         }
@@ -511,8 +500,7 @@ namespace FileHelpers
         /// </summary>
         public void Flush()
         {
-            if (mAsyncWriter != null)
-                mAsyncWriter.Flush();
+            mAsyncWriter?.Flush();
         }
 
         #region "  Close  "
@@ -524,8 +512,7 @@ namespace FileHelpers
         {
             try
             {
-                if (mAsyncReader != null)
-                    mAsyncReader.Close();
+                mAsyncReader?.Close();
 
                 mAsyncReader = null;
             }
@@ -573,7 +560,7 @@ namespace FileHelpers
 
             mLastRecord = null;
 
-            var line = new LineInfo(currentLine)
+            LineInfo line = new(currentLine)
             {
                 mReader = mAsyncReader
             };
@@ -617,7 +604,7 @@ namespace FileHelpers
                             case ErrorMode.IgnoreAndContinue:
                                 break;
                             case ErrorMode.SaveAndContinue:
-                                var err = new ErrorInfo
+                                ErrorInfo err = new()
                                 {
                                     mLineNumber = mAsyncReader.LineNumber,
                                     mExceptionInfo = ex,
@@ -660,12 +647,14 @@ namespace FileHelpers
         /// </summary>
         /// <param name="numberOfRecords">The count of records to read</param>
         /// <returns>An Array with all the read record objects</returns>
+#pragma warning disable CRRSP08 // A misspelled word has been found
         public object[] ReadNexts(int numberOfRecords)
+#pragma warning restore CRRSP08 // A misspelled word has been found
         {
             if (mAsyncReader == null)
                 throw new BadUsageException("Before calling ReadNext you must call BeginReadFile or BeginReadStream.");
 
-            var arr = new ArrayList(numberOfRecords);
+            ArrayList arr = new(numberOfRecords);
 
             for (int i = 0; i < numberOfRecords; i++)
             {
@@ -692,14 +681,9 @@ namespace FileHelpers
             return new AsyncEnumerator(this);
         }
 
-        private class AsyncEnumerator : IEnumerator
+        private class AsyncEnumerator(MultiRecordEngine engine) : IEnumerator
         {
-            private readonly MultiRecordEngine mEngine;
-
-            public AsyncEnumerator(MultiRecordEngine engine)
-            {
-                mEngine = engine;
-            }
+            private readonly MultiRecordEngine mEngine = engine;
 
             public bool MoveNext()
             {
@@ -772,7 +756,9 @@ namespace FileHelpers
         /// <see cref="BeginAppendToFile" /> method.
         /// </summary>
         /// <param name="records">The records to write (Can be an array, ArrayList, etc)</param>
+#pragma warning disable CRRSP08 // A misspelled word has been found
         public void WriteNexts(IEnumerable records)
+#pragma warning restore CRRSP08 // A misspelled word has been found
         {
             if (mAsyncWriter == null)
                 throw new BadUsageException("Before calling WriteNext you must call BeginWriteFile or BeginWriteStream.");
@@ -781,12 +767,12 @@ namespace FileHelpers
                 throw new ArgumentNullException(nameof(records), "The record to write can´t be null.");
 
             int max = -1;
-            if (records is IList)
+            if (records is IList list)
             {
-                max = ((IList)records).Count;
+                max = list.Count;
             }
             int nro = 0;
-            foreach (var rec in records)
+            foreach (object rec in records)
             {
                 nro++;
 
@@ -810,11 +796,8 @@ namespace FileHelpers
         ///	<param name="writer">To stream to writes to.</param>
         public void BeginWriteStream(TextWriter writer)
         {
-            if (writer == null)
-                throw new ArgumentException("The TextWriter can´t be null.", nameof(writer));
-
             ResetFields();
-            mAsyncWriter = writer;
+            mAsyncWriter = writer ?? throw new ArgumentException("The TextWriter can´t be null.", nameof(writer));
 
             writer.NewLine = NewLineForWrite;
 

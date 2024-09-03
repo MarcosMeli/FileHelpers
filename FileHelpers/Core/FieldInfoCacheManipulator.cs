@@ -25,18 +25,17 @@ namespace FileHelpers
             Debug.Assert(mCacheProperty != null, "There is no Cache property in the RuntimeType: " + type.GetType().Name);
 
             if (mCacheProperty != null) {
-                var cacheObject = mCacheProperty.GetValue(type, null);
+                object cacheObject = mCacheProperty.GetValue(type, null);
 
                 Debug.Assert(cacheObject != null,
                     "There is no value for the Cache property in the RuntimeType: " + type.Name);
-                var cacheField = cacheObject.GetType().GetField("m_fieldInfoCache",
+                FieldInfo cacheField = cacheObject.GetType().GetField("m_fieldInfoCache",
                     BindingFlags.FlattenHierarchy | BindingFlags.Instance |
                     BindingFlags.NonPublic);
 
                 Debug.Assert(cacheField != null,
                     "There is no m_fieldInfoCache field for the RuntimeTypeCache: " + type.Name);
-                if (cacheField != null)
-                    cacheField.SetValue(cacheObject, null);
+                cacheField?.SetValue(cacheObject, null);
             }
         }
     }

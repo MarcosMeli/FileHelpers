@@ -15,8 +15,7 @@ namespace FileHelpers.Core
         /// <returns>Comparison operations</returns>
         internal static CompareInfo CreateComparer()
         {
-            if (mCulture == null)
-                mCulture = CultureInfo.InvariantCulture; // new CultureInfo("en-us");
+            mCulture ??= CultureInfo.InvariantCulture; // new CultureInfo("en-us");
 
             return mCulture.CompareInfo;
         }

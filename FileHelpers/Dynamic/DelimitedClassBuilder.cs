@@ -1,4 +1,3 @@
-#if !NETSTANDARD
 using System;
 using System.Data;
 using System.Diagnostics;
@@ -24,13 +23,13 @@ namespace FileHelpers.Dynamic
         /// <returns>The field at the specified index.</returns>
         public new DelimitedFieldBuilder FieldByIndex(int index)
         {
-            return (DelimitedFieldBuilder) base.FieldByIndex(index);
+            return (DelimitedFieldBuilder)base.FieldByIndex(index);
         }
 
         /// <summary>Returns the current fields of the class.</summary>
         public new DelimitedFieldBuilder[] Fields
         {
-            get { return (DelimitedFieldBuilder[]) mFields.ToArray(typeof (DelimitedFieldBuilder)); }
+            get { return (DelimitedFieldBuilder[])mFields.ToArray(typeof(DelimitedFieldBuilder)); }
         }
 
 
@@ -46,7 +45,7 @@ namespace FileHelpers.Dynamic
         /// <summary>Creates a new DelimitedClassBuilder.</summary>
         /// <param name="className">The valid class name.</param>
         public DelimitedClassBuilder(string className)
-            : this(className, string.Empty) {}
+            : this(className, string.Empty) { }
 
         /// <summary>Creates a new DelimitedClassBuilder with the same structure than a DataTable.</summary>
         /// <param name="className">The valid class name.</param>
@@ -65,7 +64,7 @@ namespace FileHelpers.Dynamic
         /// <returns>The just created field.</returns>
         public virtual DelimitedFieldBuilder AddField(string fieldName, string fieldType)
         {
-            var fb = new DelimitedFieldBuilder(fieldName, fieldType);
+            DelimitedFieldBuilder fb = new(fieldName, fieldType);
             AddFieldInternal(fb);
             return fb;
         }
@@ -104,7 +103,7 @@ namespace FileHelpers.Dynamic
                 if (mFields.Count == 0)
                     return null;
                 else
-                    return (DelimitedFieldBuilder) mFields[mFields.Count - 1];
+                    return (DelimitedFieldBuilder)mFields[mFields.Count - 1];
             }
         }
 
@@ -123,7 +122,8 @@ namespace FileHelpers.Dynamic
 
         private static string GetDelimiter(string delimiter, NetLanguage lang)
         {
-            switch (lang) {
+            switch (lang)
+            {
                 case NetLanguage.CSharp:
                     if (delimiter == "\t")
                         return "\"\\t\"";
@@ -156,7 +156,7 @@ namespace FileHelpers.Dynamic
         /// Write any extra elements (not used)
         /// </summary>
         /// <param name="writer"></param>
-        internal override void WriteExtraElements(XmlHelper writer) {}
+        internal override void WriteExtraElements(XmlHelper writer) { }
 
         /// <summary>
         /// extract delimited class details from xml
@@ -178,7 +178,7 @@ namespace FileHelpers.Dynamic
         /// Extract the class element from the XML document
         /// </summary>
         /// <param name="document">XML to extract extra info from</param>
-        internal override void ReadClassElements(XmlDocument document) {}
+        internal override void ReadClassElements(XmlDocument document) { }
 
         /// <summary>
         /// Get the attributes off the XML element
@@ -200,4 +200,3 @@ namespace FileHelpers.Dynamic
         }
     }
 }
-#endif

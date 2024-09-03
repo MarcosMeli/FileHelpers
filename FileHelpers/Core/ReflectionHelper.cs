@@ -49,16 +49,16 @@ namespace FileHelpers
         /// <returns>Delegate to convert object to fields</returns>
         public static ObjectToValuesDelegate ObjectToValuesMethod(Type recordType, FieldInfo[] fields)
         {
-            var recordParam = Expression.Parameter(typeof(object));
-            var record = Expression.Convert(recordParam, recordType);
+            ParameterExpression recordParam = Expression.Parameter(typeof(object));
+            UnaryExpression record = Expression.Convert(recordParam, recordType);
 
-            var fieldAccessors = fields
+            Expression[] fieldAccessors = fields
                 .Select(x => Expression.Field(record, x))
                 .Select(x => Expression.Convert(x, typeof(object)))
                 .Cast<Expression>()
                 .ToArray();
 
-            var newArray = Expression.NewArrayInit(typeof(object), fieldAccessors);
+            NewArrayExpression newArray = Expression.NewArrayInit(typeof(object), fieldAccessors);
 
             return Expression.Lambda<ObjectToValuesDelegate>(newArray, recordParam).Compile();
         }
@@ -85,22 +85,22 @@ namespace FileHelpers
         /// <returns>Function to create object and perform assignment</returns>
         public static CreateAndAssignDelegate CreateAndAssignValuesMethod(Type recordType, FieldInfo[] fields)
         {
-            var valuesParam = Expression.Parameter(typeof(object[]));
+            ParameterExpression valuesParam = Expression.Parameter(typeof(object[]));
 
-            var bindings = new MemberBinding[fields.Length];
+            MemberBinding[] bindings = new MemberBinding[fields.Length];
 
-            for (var i = 0; i < fields.Length; i++)
+            for (int i = 0; i < fields.Length; i++)
             {
-                var field = fields[i];
+                FieldInfo field = fields[i];
 
-                var arrayItem = Expression.ArrayAccess(valuesParam, Expression.Constant(i));
-                var castItem = Expression.Convert(arrayItem, field.FieldType);
+                IndexExpression arrayItem = Expression.ArrayAccess(valuesParam, Expression.Constant(i));
+                UnaryExpression castItem = Expression.Convert(arrayItem, field.FieldType);
 
                 bindings[i] = Expression.Bind(field, castItem);
             }
 
-            var newExpression = Expression.New(GetDefaultConstructor(recordType));
-            var binder = Expression.MemberInit(newExpression, bindings);
+            NewExpression newExpression = Expression.New(GetDefaultConstructor(recordType));
+            MemberInitExpression binder = Expression.MemberInit(newExpression, bindings);
 
             return Expression.Lambda<CreateAndAssignDelegate>(binder, valuesParam).Compile();
         }
@@ -113,27 +113,27 @@ namespace FileHelpers
         /// <returns>function that assigns only</returns>
         public static AssignDelegate AssignValuesMethod(Type recordType, FieldInfo[] fields)
         {
-            var recordParam = Expression.Parameter(typeof(object));
-            var valuesParam = Expression.Parameter(typeof(object[]));
+            ParameterExpression recordParam = Expression.Parameter(typeof(object));
+            ParameterExpression valuesParam = Expression.Parameter(typeof(object[]));
 
-            var localRecord = Expression.Variable(recordType);
-            var recordAssign = Expression.Assign(localRecord, Expression.Convert(recordParam, recordType));
+            ParameterExpression localRecord = Expression.Variable(recordType);
+            BinaryExpression recordAssign = Expression.Assign(localRecord, Expression.Convert(recordParam, recordType));
 
-            var fieldSetters = new Expression[fields.Length];
+            Expression[] fieldSetters = new Expression[fields.Length];
 
-            for (var i = 0; i < fields.Length; i++)
+            for (int i = 0; i < fields.Length; i++)
             {
-                var field = fields[i];
+                FieldInfo field = fields[i];
 
-                var valueGetter = Expression.ArrayAccess(valuesParam, Expression.Constant(i));
-                var castValue = Expression.Convert(valueGetter, field.FieldType);
+                IndexExpression valueGetter = Expression.ArrayAccess(valuesParam, Expression.Constant(i));
+                UnaryExpression castValue = Expression.Convert(valueGetter, field.FieldType);
 
-                var fieldSetter = Expression.Field(localRecord, field);
+                MemberExpression fieldSetter = Expression.Field(localRecord, field);
 
                 fieldSetters[i] = Expression.Assign(fieldSetter, castValue);
             }
 
-            var body = Expression.Block(
+            BlockExpression body = Expression.Block(
                 new[] { localRecord },
                 recordAssign,
                 Expression.Block(fieldSetters));
@@ -148,7 +148,7 @@ namespace FileHelpers
         /// <returns>Function to create an instance</returns>
         public static CreateObjectDelegate CreateFastConstructor(Type recordType)
         {
-            var expression = Expression.New(GetDefaultConstructor(recordType));
+            NewExpression expression = Expression.New(GetDefaultConstructor(recordType));
 
             return Expression.Lambda<CreateObjectDelegate>(expression, null).Compile();
         }
@@ -163,7 +163,7 @@ namespace FileHelpers
             // If we are inherited and we have not stopped recursion, get parent types
             if (currentType.BaseType != null &&
                 !currentType.IsDefined(typeof (IgnoreInheritedClassAttribute), false)) {
-                foreach (var item in RecursiveGetFields(currentType.BaseType))
+                foreach (FieldInfo item in RecursiveGetFields(currentType.BaseType))
                     yield return item;
             }
 
@@ -172,7 +172,7 @@ namespace FileHelpers
 
             FieldInfoCacheManipulator.ResetFieldInfoCache(currentType);
 
-            foreach (var fi in currentType.GetFields(BindingFlags.Public |
+            foreach (FieldInfo fi in currentType.GetFields(BindingFlags.Public |
                                                      BindingFlags.NonPublic |
                                                      BindingFlags.Instance |
                                                      BindingFlags.DeclaredOnly)) {

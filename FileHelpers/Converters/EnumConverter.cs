@@ -66,16 +66,12 @@ namespace FileHelpers
 
         private static EnumFormat GetEnumFormat(string format)
         {
-            switch (format.Trim().ToLower())
+            return format.Trim().ToLower() switch
             {
-                case "n":
-                    return EnumFormat.Number;
-                case "s":
-                    return EnumFormat.String;
-                default:
-                    throw new BadUsageException("The format parameter must be either \"s\" (converts enum to string) or \"n\" (converts enum to number).");
-
-            }
+                "n" => EnumFormat.Number,
+                "s" => EnumFormat.String,
+                _ => throw new BadUsageException("The format parameter must be either \"s\" (converts enum to string) or \"n\" (converts enum to number)."),
+            };
         }
     }
 }

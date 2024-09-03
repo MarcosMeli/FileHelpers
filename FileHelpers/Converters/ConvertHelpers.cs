@@ -133,7 +133,7 @@ namespace FileHelpers.Converters
                     return source; //  sign is followed by text so just return it
 
                 // start out with the sign
-                var sb = new StringBuilder(source[i - 1].ToString(), source.Length - i);
+                StringBuilder sb = new(source[i - 1].ToString(), source.Length - i);
 
                 i++; // I am on whitespace so skip it
                 while (i < source.Length &&

@@ -168,9 +168,9 @@ namespace FileHelpers
         /// <returns>String representing the object</returns>
         public string RecordToString(object record)
         {
-            var sb = new StringBuilder(mRecordInfo.SizeHint);
+            StringBuilder sb = new(mRecordInfo.SizeHint);
 
-            var values = ObjectToValuesHandler(record);
+            object[] values = ObjectToValuesHandler(record);
 
             for (int f = 0; f < mRecordInfo.FieldCount; f++)
                 mRecordInfo.Fields[f].AssignToString(sb, values[f]);
@@ -185,7 +185,7 @@ namespace FileHelpers
         /// <returns>String representing values</returns>
         public string RecordValuesToString(object[] recordValues)
         {
-            var sb = new StringBuilder(mRecordInfo.SizeHint);
+            StringBuilder sb = new(mRecordInfo.SizeHint);
 
             for (int f = 0; f < mRecordInfo.FieldCount; f++)
                 mRecordInfo.Fields[f].AssignToString(sb, recordValues[f]);
@@ -261,12 +261,12 @@ namespace FileHelpers
             res.MinimumCapacity = records.Count;
 
             if (maxRecords == -1) {
-                foreach (var r in records)
+                foreach (object r in records)
                     res.Rows.Add(RecordToValues(r));
             }
             else {
                 int i = 0;
-                foreach (var r in records) {
+                foreach (object r in records) {
                     if (i == maxRecords)
                         break;
 
@@ -285,9 +285,9 @@ namespace FileHelpers
         /// <returns>Datatable defined based on the record definition</returns>
         public DataTable CreateEmptyDataTable()
         {
-            var res = new DataTable();
+            DataTable res = new();
 
-            foreach (var f in mRecordInfo.Fields) {
+            foreach (FieldBase f in mRecordInfo.Fields) {
                 DataColumn column1;
                 if (f.IsNullableType) {
                     column1 = res.Columns.Add(f.FieldInfo.Name, Nullable.GetUnderlyingType(f.FieldInfo.FieldType));
@@ -319,9 +319,8 @@ namespace FileHelpers
         {
             get
             {
-                return mObjectToValuesHandler ??
-                       (mObjectToValuesHandler =
-                           ReflectionHelper.ObjectToValuesMethod(mRecordInfo.RecordType, GetFieldInfoArray()));
+                return mObjectToValuesHandler ??=
+                           ReflectionHelper.ObjectToValuesMethod(mRecordInfo.RecordType, GetFieldInfoArray());
             }
         }
 
@@ -332,10 +331,8 @@ namespace FileHelpers
         {
             get
             {
-                if (mCreateHandler == null) {
-                    mCreateHandler = ReflectionHelper.CreateAndAssignValuesMethod(mRecordInfo.RecordType,
+                mCreateHandler ??= ReflectionHelper.CreateAndAssignValuesMethod(mRecordInfo.RecordType,
                         GetFieldInfoArray());
-                }
                 return mCreateHandler;
             }
         }
@@ -347,8 +344,7 @@ namespace FileHelpers
         {
             get
             {
-                if (mAssignHandler == null)
-                    mAssignHandler = ReflectionHelper.AssignValuesMethod(mRecordInfo.RecordType, GetFieldInfoArray());
+                mAssignHandler ??= ReflectionHelper.AssignValuesMethod(mRecordInfo.RecordType, GetFieldInfoArray());
                 return mAssignHandler;
             }
         }
@@ -360,8 +356,7 @@ namespace FileHelpers
         {
             get
             {
-                if (mFastConstructor == null)
-                    mFastConstructor = ReflectionHelper.CreateFastConstructor(mRecordInfo.RecordType);
+                mFastConstructor ??= ReflectionHelper.CreateFastConstructor(mRecordInfo.RecordType);
                 return mFastConstructor;
             }
         }
@@ -374,7 +369,7 @@ namespace FileHelpers
         /// <returns>array of fieldInfo</returns>
         private FieldInfo[] GetFieldInfoArray()
         {
-            var res = new FieldInfo[mRecordInfo.Fields.Length];
+            FieldInfo[] res = new FieldInfo[mRecordInfo.Fields.Length];
 
             for (int i = 0; i < mRecordInfo.Fields.Length; i++)
                 res[i] = mRecordInfo.Fields[i].FieldInfo;
@@ -388,7 +383,7 @@ namespace FileHelpers
         /// <returns>Copy of the handlers class is using</returns>
         public RecordOperations Clone(RecordInfo ri)
         {
-            var res = new RecordOperations(ri)
+            RecordOperations res = new(ri)
             {
                 mCreateHandler = mCreateHandler,
                 mFastConstructor = mFastConstructor,

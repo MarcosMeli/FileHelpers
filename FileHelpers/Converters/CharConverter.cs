@@ -46,26 +46,14 @@ namespace FileHelpers.Converters
         /// <param name="format"> empty string for no upper or lower,  x for lower case,  X for Upper case</param>
         public CharConverter(string format)
         {
-            switch (format.Trim())
+            mFormat = format.Trim() switch
             {
-                case "x":
-                case "lower":
-                    mFormat = CharFormat.Lower;
-                    break;
-
-                case "X":
-                case "upper":
-                    mFormat = CharFormat.Upper;
-                    break;
-
-                case "":
-                    mFormat = CharFormat.NoChange;
-                    break;
-
-                default:
-                    throw new BadUsageException(
-                        "The format of the Char Converter must be \"\", \"x\" or \"lower\" for lower case, \"X\" or \"upper\" for upper case");
-            }
+                "x" or "lower" => CharFormat.Lower,
+                "X" or "upper" => CharFormat.Upper,
+                "" => CharFormat.NoChange,
+                _ => throw new BadUsageException(
+                                        "The format of the Char Converter must be \"\", \"x\" or \"lower\" for lower case, \"X\" or \"upper\" for upper case"),
+            };
         }
 
         /// <summary>
@@ -80,22 +68,15 @@ namespace FileHelpers.Converters
 
             try
             {
-                switch (mFormat)
+                return mFormat switch
                 {
-                    case CharFormat.NoChange:
-                        return from[0];
-
-                    case CharFormat.Lower:
-                        return char.ToLower(from[0]);
-
-                    case CharFormat.Upper:
-                        return char.ToUpper(from[0]);
-
-                    default:
-                        throw new ConvertException(from,
-                            typeof(char),
-                            "Unknown char convert flag " + mFormat.ToString());
-                }
+                    CharFormat.NoChange => from[0],
+                    CharFormat.Lower => char.ToLower(from[0]),
+                    CharFormat.Upper => (object)char.ToUpper(from[0]),
+                    _ => throw new ConvertException(from,
+                                                typeof(char),
+                                                "Unknown char convert flag " + mFormat.ToString()),
+                };
             }
             catch
             {
@@ -110,20 +91,13 @@ namespace FileHelpers.Converters
         /// <returns>String containing the character</returns>
         public override string FieldToString(object from)
         {
-            switch (mFormat)
+            return mFormat switch
             {
-                case CharFormat.NoChange:
-                    return Convert.ToChar(from).ToString();
-
-                case CharFormat.Lower:
-                    return char.ToLower(Convert.ToChar(from)).ToString();
-
-                case CharFormat.Upper:
-                    return char.ToUpper(Convert.ToChar(from)).ToString();
-
-                default:
-                    throw new ConvertException("", typeof(char), "Unknown char convert flag " + mFormat.ToString());
-            }
+                CharFormat.NoChange => Convert.ToChar(from).ToString(),
+                CharFormat.Lower => char.ToLower(Convert.ToChar(from)).ToString(),
+                CharFormat.Upper => char.ToUpper(Convert.ToChar(from)).ToString(),
+                _ => throw new ConvertException("", typeof(char), "Unknown char convert flag " + mFormat.ToString()),
+            };
         }
     }
 }

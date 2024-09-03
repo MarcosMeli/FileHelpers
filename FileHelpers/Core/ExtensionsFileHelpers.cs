@@ -16,7 +16,7 @@ namespace FileHelpers
         /// <returns>The array records in a DataTable.</returns>
         public static DataTable ToDataTable<T>(this T[] records)
         {
-            var ri = RecordInfo.Resolve(typeof(T));
+            IRecordInfo ri = RecordInfo.Resolve(typeof(T));
             return ri.Operations.RecordsToDataTable(records);
         }
     }

@@ -1,4 +1,3 @@
-#if !NETSTANDARD
 using System;
 using System.Collections;
 using System.ComponentModel;
@@ -43,7 +42,7 @@ namespace FileHelpers.DataLink
         /// <summary>Default constructor.</summary>
         /// <param name="recordType">The Record Type.</param>
         protected DatabaseStorage(Type recordType)
-            : base(recordType) {}
+            : base(recordType) { }
 
         #endregion
 
@@ -57,7 +56,8 @@ namespace FileHelpers.DataLink
         /// <returns>The record object.</returns>
         private object FillRecord(object[] fieldValues)
         {
-            if (FillRecordCallback == null) {
+            if (FillRecordCallback == null)
+            {
                 throw new BadUsageException(
                     "You can't extract records with a null FillRecordCallback. Check the docs for help.");
             }
@@ -78,7 +78,8 @@ namespace FileHelpers.DataLink
         private string GetSelectSql()
         {
             if (mSelectSql == null ||
-                mSelectSql == string.Empty) {
+                mSelectSql == string.Empty)
+            {
                 throw new BadUsageException(
                     "The SelectSql property is empty, please set it before trying to get the records.");
             }
@@ -108,7 +109,8 @@ namespace FileHelpers.DataLink
         /// <returns>The SQL string to used to insert the record.</returns>
         private string GetInsertSql(object record)
         {
-            if (mInsertSqlCallback == null) {
+            if (mInsertSqlCallback == null)
+            {
                 throw new BadUsageException(
                     "You can't insert records with a null GetInsertSqlCallback. Check the docs for help.");
             }
@@ -132,8 +134,7 @@ namespace FileHelpers.DataLink
 
         private void InitConnection()
         {
-            if (mConn == null)
-                mConn = CreateConnection();
+            mConn ??= CreateConnection();
         }
 
         #endregion
@@ -163,9 +164,10 @@ namespace FileHelpers.DataLink
         {
             InitConnection();
 
-            ArrayList res = new ArrayList();
+            ArrayList res = [];
 
-            try {
+            try
+            {
                 if (mConn.State != ConnectionState.Open)
                     mConn.Open();
 
@@ -183,7 +185,8 @@ namespace FileHelpers.DataLink
 
                 int recordNumber = 0;
 
-                while (reader.Read()) {
+                while (reader.Read())
+                {
                     recordNumber++;
                     OnProgress(new ProgressEventArgs(recordNumber, -1));
 
@@ -195,12 +198,13 @@ namespace FileHelpers.DataLink
 
                 reader.Close();
             }
-            finally {
+            finally
+            {
                 if (mConn.State != ConnectionState.Closed)
                     mConn.Close();
             }
 
-            return (object[]) res.ToArray(RecordType);
+            return (object[])res.ToArray(RecordType);
         }
 
         #endregion
@@ -228,7 +232,8 @@ namespace FileHelpers.DataLink
         {
             IDbTransaction trans = null;
 
-            try {
+            try
+            {
                 InitConnection();
 
                 if (mConn.State != ConnectionState.Open)
@@ -242,7 +247,8 @@ namespace FileHelpers.DataLink
                 int recordNumber = 0;
                 int batchCount = 0;
 
-                foreach (object record in records) {
+                foreach (object record in records)
+                {
                     // Insert Logic Here, must check duplicates
                     recordNumber++;
                     batchCount++;
@@ -250,37 +256,44 @@ namespace FileHelpers.DataLink
 
                     SQL += GetInsertSql(record) + " ";
 
-                    if (ExecuteInBatch) {
-                        if (batchCount >= mExecuteInBatchSize) {
+                    if (ExecuteInBatch)
+                    {
+                        if (batchCount >= mExecuteInBatchSize)
+                        {
                             ExecuteAndLeaveOpen(SQL);
                             SQL = string.Empty;
                             batchCount = 0;
                         }
                     }
-                    else {
+                    else
+                    {
                         ExecuteAndLeaveOpen(SQL);
                         SQL = string.Empty;
                     }
                 }
                 if (SQL != null &&
-                    SQL.Length != 0) {
+                    SQL.Length != 0)
+                {
                     ExecuteAndLeaveOpen(SQL);
                     SQL = string.Empty;
                 }
 
                 CommitTransaction(trans);
             }
-            catch {
+            catch
+            {
                 RollBackTransaction(trans);
                 throw;
             }
-            finally {
-                try {
+            finally
+            {
+                try
+                {
                     mConn.Close();
                     mConn.Dispose();
                     mConn = null;
                 }
-                catch {}
+                catch { }
             }
         }
 
@@ -306,7 +319,8 @@ namespace FileHelpers.DataLink
 
             InitConnection();
 
-            try {
+            try
+            {
                 if (mConn.State != ConnectionState.Open)
                     mConn.Open();
 
@@ -317,7 +331,8 @@ namespace FileHelpers.DataLink
 
                 res = command.ExecuteNonQuery();
             }
-            finally {
+            finally
+            {
                 if (mConn.State != ConnectionState.Closed)
                     mConn.Close();
             }
@@ -372,7 +387,7 @@ namespace FileHelpers.DataLink
             set
             {
                 if (value < 1)
-                    throw new ArgumentException( "ExecuteInBatchSize must be >= 1", nameof(ExecuteInBatchSize));
+                    throw new ArgumentException("ExecuteInBatchSize must be >= 1", nameof(ExecuteInBatchSize));
 
                 mExecuteInBatchSize = value;
             }
@@ -396,27 +411,16 @@ namespace FileHelpers.DataLink
             if (mTransactionMode == TransactionMode.NoTransaction)
                 return null;
 
-            switch (mTransactionMode) {
-                case TransactionMode.UseDefault:
-                    return conn.BeginTransaction();
-
-                case TransactionMode.UseChaosLevel:
-                    return conn.BeginTransaction(IsolationLevel.Chaos);
-
-                case TransactionMode.UseReadCommitted:
-                    return conn.BeginTransaction(IsolationLevel.ReadCommitted);
-
-                case TransactionMode.UseReadUnCommitted:
-                    return conn.BeginTransaction(IsolationLevel.ReadUncommitted);
-
-                case TransactionMode.UseRepeatableRead:
-                    return conn.BeginTransaction(IsolationLevel.RepeatableRead);
-
-                case TransactionMode.UseSerializable:
-                    return conn.BeginTransaction(IsolationLevel.Serializable);
-            }
-
-            return null;
+            return mTransactionMode switch
+            {
+                TransactionMode.UseDefault => conn.BeginTransaction(),
+                TransactionMode.UseChaosLevel => conn.BeginTransaction(IsolationLevel.Chaos),
+                TransactionMode.UseReadCommitted => conn.BeginTransaction(IsolationLevel.ReadCommitted),
+                TransactionMode.UseReadUnCommitted => conn.BeginTransaction(IsolationLevel.ReadUncommitted),
+                TransactionMode.UseRepeatableRead => conn.BeginTransaction(IsolationLevel.RepeatableRead),
+                TransactionMode.UseSerializable => conn.BeginTransaction(IsolationLevel.Serializable),
+                _ => null,
+            };
         }
 
         private void CommitTransaction(IDbTransaction trans)
@@ -446,4 +450,3 @@ namespace FileHelpers.DataLink
         }
     }
 }
-#endif

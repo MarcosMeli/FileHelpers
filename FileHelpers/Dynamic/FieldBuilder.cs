@@ -1,4 +1,3 @@
-#if !NETSTANDARD
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -170,7 +169,7 @@ namespace FileHelpers.Dynamic
         }
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        private readonly ConverterBuilder mConverter = new ConverterBuilder();
+        private readonly ConverterBuilder mConverter = new();
 
         /// <summary>
         /// Create the field with attributes so that it can be added to the class
@@ -179,9 +178,9 @@ namespace FileHelpers.Dynamic
         /// <returns>Field as text</returns>
         internal string GetFieldCode(NetLanguage lang)
         {
-            var sb = new StringBuilder(100);
+            StringBuilder sb = new(100);
 
-            var attbs = new AttributesBuilder(lang);
+            AttributesBuilder attbs = new(lang);
 
             AddAttributesInternal(attbs, lang);
             AddAttributesCode(attbs, lang);
@@ -207,7 +206,7 @@ namespace FileHelpers.Dynamic
                     break;
             }
 
-            var newLine = Environment.NewLine;
+            string newLine = Environment.NewLine;
             sb.Append(newLine);
 
             if (mClassBuilder.GenerateProperties) {
@@ -234,13 +233,13 @@ namespace FileHelpers.Dynamic
                     case NetLanguage.CSharp:
                         sb.Append("public " + mFieldType + " " + mFieldName);
                         sb.Append(newLine);
-                        sb.Append("{");
+                        sb.Append('{');
                         sb.Append(newLine);
                         sb.Append("   get { return m" + mFieldName + "; }");
                         sb.Append(newLine);
                         sb.Append("   set { m" + mFieldName + " = value; }");
                         sb.Append(newLine);
-                        sb.Append("}");
+                        sb.Append('}');
                         break;
                     default:
                         break;
@@ -424,4 +423,3 @@ namespace FileHelpers.Dynamic
         internal abstract void ReadFieldInternal(XmlNode node);
     }
 }
-#endif
