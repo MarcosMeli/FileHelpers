@@ -174,17 +174,15 @@ namespace FileHelpers
                 {
                     mReader = freader
                 };
-
                 while (currentLine != null)
                 {
+                    Type currentType = null;
                     try
                     {
                         mTotalRecords++;
                         currentRecord++;
 
                         line.ReLoad(currentLine);
-
-                        Type currentType;
                         try
                         {
                             currentType = mRecordSelector(this, currentLine);
@@ -225,7 +223,7 @@ namespace FileHelpers
                                     mLineNumber = freader.LineNumber,
                                     mExceptionInfo = ex,
                                     mRecordString = completeLine,
-                                    mRecordTypeName = RecordInfo.RecordType.Name
+                                    mRecordTypeName = currentType?.Name
                                 };
 
                                 mErrorManager.AddError(err);
@@ -577,25 +575,26 @@ namespace FileHelpers
             {
                 mReader = mAsyncReader
             };
-
+            
             while (true)
             {
+                Type currentType = null;
                 if (currentLine != null)
                 {
                     try
                     {
                         mTotalRecords++;
 
-                        Type currType = mRecordSelector(this, currentLine);
+                        currentType = mRecordSelector(this, currentLine);
 
                         line.ReLoad(currentLine);
 
-                        if (currType != null)
+                        if (currentType != null)
                         {
-                            mRecordInfoTable.TryGetValue(currType, out IRecordInfo info);
+                            mRecordInfoTable.TryGetValue(currentType, out IRecordInfo info);
                             if (info == null)
                             {
-                                throw new BadUsageException("A record is of type '" + currType.Name +
+                                throw new BadUsageException("A record is of type '" + currentType.Name +
                                                             "' which this engine is not configured to handle. Try adding this type to the constructor.");
                             }
 
@@ -622,7 +621,7 @@ namespace FileHelpers
                                     mLineNumber = mAsyncReader.LineNumber,
                                     mExceptionInfo = ex,
                                     mRecordString = currentLine,
-                                    mRecordTypeName = RecordInfo.RecordType.Name
+                                    mRecordTypeName = currentType?.Name
                                 };
 
                                 mErrorManager.AddError(err);
